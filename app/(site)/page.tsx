@@ -4,11 +4,18 @@ import { Works } from "@/components/works"
 import { UniversidadeAberta } from "@/components/universidade-aberta"
 import { TechMarquee } from "@/components/tech-marquee"
 import { SectionBlend } from "@/components/section-blend"
+import { cicloAtual, faseDoCiclo } from "@/lib/ciclo"
+import { hojeISO } from "@/lib/datas"
 
-export default function Home() {
+// Mesmo intervalo de /ingressar: o hero e a página de ingresso viram juntos.
+export const revalidate = 600
+
+export default async function Home() {
+  const fase = faseDoCiclo(await cicloAtual(), hojeISO())
+
   return (
     <>
-      <Hero />
+      <Hero fase={fase} />
       <SectionBlend />
       {/*
        * Works antes de About de propósito. "Como Construímos a GEAR" traz

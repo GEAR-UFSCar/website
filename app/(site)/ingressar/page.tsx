@@ -2,9 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { OG_IMAGE, TOTAL_MEMBROS } from "@/lib/site"
-import { faseDoCiclo, type CicloPublico } from "@/lib/ciclo"
+import { cicloAtual, faseDoCiclo } from "@/lib/ciclo"
 import { dataDoDia, hojeISO } from "@/lib/datas"
-import { createClientePublico } from "@/lib/supabase/publico"
 import { Aviso } from "@/components/aviso"
 import { ListaDeEspera } from "@/components/lista-de-espera"
 import { botaoPrimario, botaoSecundario, linkNoTexto } from "@/lib/ui"
@@ -41,12 +40,6 @@ export const metadata: Metadata = {
 // O ciclo abre e fecha por data; 10 min de atraso na virada é aceitável.
 export const revalidate = 600
 
-async function cicloAtual(): Promise<CicloPublico | null> {
-  const supabase = createClientePublico()
-  if (!supabase) return null
-  const { data } = await supabase.from("ciclo_publico").select("*").maybeSingle()
-  return (data as CicloPublico | null) ?? null
-}
 
 
 const PERGUNTAS = [

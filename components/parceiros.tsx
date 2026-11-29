@@ -227,6 +227,20 @@ export function Parceiros() {
             em qual projeto, de forma específica.
           </p>
 
+          {/* Professores e laboratórios não tinham nenhuma linha no site, e é deles que vêm orientação e espaço. */}
+          <p className="mt-6 font-sans text-lg md:text-xl font-light leading-relaxed text-muted-foreground">
+            É professor ou responde por um laboratório? Também procuramos docentes dispostos a orientar
+            projetos e espaço físico para montar e testar os robôs.{" "}
+            <a
+              href={`mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent("Orientação ou espaço para o GEAR")}`}
+              data-cursor-hover
+              className={linkNoTexto}
+            >
+              Escreva para a gente
+            </a>
+            .
+          </p>
+
           {EMAIL_CONTATO ? (
             <a
               href={CONTATO_PARCERIA}

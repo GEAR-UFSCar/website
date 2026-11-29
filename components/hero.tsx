@@ -5,6 +5,8 @@ import Link from "next/link"
 import { motion, useScroll, useTransform } from "framer-motion"
 import dynamic from "next/dynamic"
 import { HeroCursor } from "@/components/hero-cursor"
+import { CONTATO_INGRESSO } from "@/lib/site"
+import type { FaseDoCiclo } from "@/lib/ciclo"
 
 /*
  * A engrenagem WebGL (Three.js + R3F, ~85 KB comprimidos) saiu do pacote
@@ -22,7 +24,20 @@ const SentientGear = dynamic(() => import("./sentient-gear").then((m) => m.Senti
 
 const MotionLink = motion.create(Link)
 
-export function Hero() {
+/*
+ * O hero dizia "Seleção fechada" fixo no código, e mentiria no dia em que o
+ * ciclo abrisse. Agora segue o mesmo ciclo de /ingressar. Fechado, a ação é
+ * a lista de espera (o formulário já existia em /ingressar#avisar); aberto,
+ * o mesmo ponto vira o botão de inscrição; anunciado, /ingressar mostra datas.
+ */
+const CTA: Record<FaseDoCiclo, { rotulo: string; href: string; nota: string }> = {
+  fechado: { rotulo: "Me avise da seleção", href: CONTATO_INGRESSO, nota: "Seleção fechada no momento" },
+  anunciado: { rotulo: "Como entrar", href: "/ingressar", nota: "Próxima seleção anunciada" },
+  aberto: { rotulo: "Inscrever-se", href: CONTATO_INGRESSO, nota: "Inscrições abertas" },
+}
+
+export function Hero({ fase }: { fase: FaseDoCiclo }) {
+  const cta = CTA[fase]
   const containerRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -97,20 +112,17 @@ export function Hero() {
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-3"
         >
           {/*
-            Ação principal para quem chega querendo entrar. "Como entrar", e
-            não "Inscreva-se": /ingressar explica o processo e diz quando não
-            há seleção aberta, então o rótulo continua verdadeiro nos dois
-            casos. Era só o contorno apagado abaixo, e quem vinha para entrar
-            não via caminho nenhum na primeira tela.
+            Ação principal para quem chega querendo entrar. Rótulo e destino
+            vêm de CTA[fase], acima, para nunca prometer inscrição fechada.
           */}
           <MotionLink
-            href="/ingressar"
+            href={cta.href}
             data-cursor-hover
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className="relative inline-block whitespace-nowrap px-6 md:px-8 py-4 rounded-full font-mono text-xs md:text-sm tracking-widest uppercase bg-[var(--gear-amber)] text-[var(--gear-ink)] hover:bg-white transition-colors duration-500 pointer-events-auto"
           >
-            Como entrar
+            {cta.rotulo}
           </MotionLink>
           <MotionLink
             href="/sobre#frentes"
@@ -121,9 +133,9 @@ export function Hero() {
           >
             Conheça as Frentes
           </MotionLink>
-          {/* Mesmo estado que /ingressar declara: sem seleção aberta, sem data. */}
+          {/* Mesmo estado que /ingressar declara. */}
           <p className="max-w-[28ch] text-center font-mono text-[10px] tracking-[0.2em] uppercase text-muted-foreground">
-            Seleção fechada no momento
+            {cta.nota}
           </p>
         </motion.div>
 
