@@ -4,7 +4,8 @@ import { Works } from "@/components/works"
 import { UniversidadeAberta } from "@/components/universidade-aberta"
 import { TechMarquee } from "@/components/tech-marquee"
 import { SectionBlend } from "@/components/section-blend"
-import { cicloAtual, faseDoCiclo } from "@/lib/ciclo"
+import { faseDoCiclo } from "@/lib/ciclo"
+import { cicloAtual } from "@/lib/ciclo-servidor"
 import { hojeISO } from "@/lib/datas"
 
 // Mesmo intervalo de /ingressar: o hero e a página de ingresso viram juntos.
