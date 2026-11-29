@@ -6,6 +6,7 @@ import { motion, useScroll, useTransform, useSpring } from "framer-motion"
 
 import { TOTAL_MEMBROS } from "@/lib/site"
 import { linkNoTexto } from "@/lib/ui"
+import { TituloSecao } from "@/components/titulo-secao"
 
 /*
  * Só entra frase que alguém consiga verificar em /projetos, /sobre ou /time.
@@ -30,7 +31,7 @@ export function About() {
   const smoothX = useSpring(x, { stiffness: 100, damping: 30 })
 
   return (
-    <section ref={containerRef} className="relative py-32 overflow-hidden md:py-0">
+    <section ref={containerRef} className="relative border-t border-linha py-32 overflow-hidden md:py-0">
       {/* Section Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -39,7 +40,7 @@ export function About() {
         transition={{ duration: 0.8 }}
         className="px-8 md:px-12 mb-0 py-20"
       >
-        <h2 className="font-sans text-3xl md:text-5xl font-light italic">O que existe hoje</h2>
+        <TituloSecao indice="04">O que existe hoje</TituloSecao>
         {/* /sobre não recebia nenhum link no corpo do site, só o menu levava lá */}
         <p className="mt-5 max-w-[62ch] font-sans text-base font-light leading-relaxed text-muted-foreground">
           O registro na ProEx, a formação completa e as três frentes estão em{" "}
@@ -56,11 +57,10 @@ export function About() {
           {statements.map((statement, index) => (
             <motion.p
               key={index}
-              className="text-4xl md:text-6xl lg:text-7xl font-sans font-light tracking-tight text-white/90"
-              style={{
-                WebkitTextStroke: index % 2 === 0 ? "none" : "1px rgba(255,255,255,0.3)",
-                color: index % 2 === 0 ? "inherit" : "transparent",
-              }}
+              /* alterna fog e mist; o contorno vazado de antes não tinha contraste de texto */
+              className={`text-4xl md:text-6xl lg:text-7xl font-sans font-light tracking-tight ${
+                index % 2 === 0 ? "text-foreground" : "text-muted-foreground"
+              }`}
             >
               {statement}
             </motion.p>

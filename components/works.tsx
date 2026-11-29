@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { motion, useMotionValue, useSpring } from "framer-motion"
 import Image from "next/image"
+import { TituloSecao } from "@/components/titulo-secao"
 
 type Entrada = {
   tema: string
@@ -67,7 +68,7 @@ export function Works() {
   const emFoco = hoveredIndex !== null ? entradas[hoveredIndex] : null
 
   return (
-    <section className="relative py-32 px-8 md:px-12 md:py-24" onMouseMove={handleMouseMove}>
+    <section className="relative border-t border-linha py-32 px-8 md:px-12 md:py-24" onMouseMove={handleMouseMove}>
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -75,7 +76,7 @@ export function Works() {
         transition={{ duration: 0.8 }}
         className="mb-24"
       >
-        <h2 className="font-sans text-3xl md:text-5xl font-light italic">O que é o GEAR</h2>
+        <TituloSecao indice="01">O que é o GEAR</TituloSecao>
       </motion.div>
 
       <div className="relative">
@@ -148,7 +149,7 @@ export function Works() {
             />
           )}
         </div>
-        <p className="font-mono text-[10px] tracking-[0.3em] text-[var(--gear-amber)] uppercase px-3 py-2 bg-[var(--gear-ink)]">
+        <p className="font-mono text-xs tracking-[0.3em] text-[var(--gear-amber)] uppercase px-3 py-2 bg-[var(--gear-ink)]">
           {emFoco?.tema}
         </p>
       </motion.div>

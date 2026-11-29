@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion"
-import { isPointInHero } from "@/lib/hero-bounds"
 import { useIsTouchDevice } from "@/lib/use-is-touch-device"
 
 const MOLA = { stiffness: 500, damping: 28, mass: 0.5 }
@@ -20,7 +19,6 @@ export function CustomCursor() {
 
   const [ativo, setAtivo] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
-  const [insideHero, setInsideHero] = useState(false)
   /*
    * No toque não há cursor para substituir: `mousemove` só dispara no tap,
    * e o resultado seria um ponto branco parado onde o dedo encostou por
@@ -36,7 +34,6 @@ export function CustomCursor() {
       x.set(e.clientX)
       y.set(e.clientY)
       setAtivo(true)
-      setInsideHero(isPointInHero(e.clientX, e.clientY))
 
       const target = e.target as HTMLElement
       setIsHovering(!!target.closest("a, button, [data-cursor-hover]"))
@@ -48,22 +45,20 @@ export function CustomCursor() {
 
   if (isTouch || !ativo) return null
 
-  const opacity = insideHero ? 0 : 1
-
   return (
     <>
       <motion.div
         className="fixed top-0 left-0 w-3 h-3 bg-white rounded-full pointer-events-none z-[10000] mix-blend-difference"
         style={{ x: pontoX, y: pontoY }}
         initial={false}
-        animate={{ scale: isHovering ? 0 : 5, opacity }}
+        animate={{ scale: isHovering ? 0 : 5 }}
         transition={{ type: "spring", ...MOLA }}
       />
       <motion.div
         className="fixed top-0 left-0 w-12 h-12 border border-white rounded-full pointer-events-none z-[10000] mix-blend-difference"
         style={{ x: anelX, y: anelY }}
         initial={false}
-        animate={{ scale: isHovering ? 1 : 0, opacity }}
+        animate={{ scale: isHovering ? 1 : 0 }}
         transition={{ type: "spring", ...MOLA }}
       />
     </>

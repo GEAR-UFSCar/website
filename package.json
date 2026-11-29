@@ -28,7 +28,6 @@
     "catalogo:sql": "node --no-warnings --experimental-strip-types scripts/gerar-sql-catalogo.mjs"
   },
   "dependencies": {
-    "@react-three/fiber": "9.8.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@vercel/analytics": "1.6.1",
@@ -39,8 +38,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "three": "0.187.0"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
@@ -48,7 +46,6 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5",

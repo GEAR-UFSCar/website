@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import { motion } from "framer-motion"
+import { TituloSecao } from "@/components/titulo-secao"
 
 /*
  * Galeria de eventos. A ordem é definida pelo conteúdo, não alfabética:
@@ -138,7 +139,7 @@ export function UniversidadeAberta() {
   const [ausentes, setAusentes] = useState<Record<string, boolean>>({})
 
   return (
-    <section className="relative py-32 px-8 md:px-12 md:py-24">
+    <section className="relative border-t border-linha py-32 px-8 md:px-12 md:py-24">
       {/* Section Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -147,7 +148,7 @@ export function UniversidadeAberta() {
         transition={{ duration: 0.8 }}
         className="mb-16"
       >
-        <h2 className="font-sans text-3xl md:text-5xl font-light italic">Onde o GEAR já esteve</h2>
+        <TituloSecao indice="02">Onde o GEAR já esteve</TituloSecao>
         <p className="mt-4 font-mono text-xs tracking-[0.2em] text-muted-foreground">
           Universidade Aberta UFSCar e SeCoT, 2026
         </p>
@@ -210,7 +211,7 @@ export function UniversidadeAberta() {
                   />
                   {/* Etiqueta do evento, só aparece no hover, sem roubar o hover da imagem */}
                   <div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[var(--gear-ink)]/90 via-[var(--gear-ink)]/20 to-transparent opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100">
-                    <span className="p-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--gear-amber)]">
+                    <span className="p-3 font-mono text-xs uppercase tracking-[0.2em] text-[var(--gear-amber)]">
                       {foto.evento}
                     </span>
                   </div>

@@ -5,7 +5,7 @@ import { MarqueeLogos, type ParceiroLogo } from "@/components/marquee-row"
 import logoNta from "@/public/nta-logo.png"
 import logoMaxDrone from "@/public/maxdrone-logo.png"
 
-import { CONTATO_PARCERIA, EMAIL_CONTATO } from "@/lib/site"
+import { CONTATO_ACADEMICO, CONTATO_PARCERIA, EMAIL_CONTATO } from "@/lib/site"
 import { NIVEIS, RESPONSAVEL_PATROCINIO, VALOR } from "@/lib/parceiros"
 import { Aviso } from "@/components/aviso"
 import { botaoPrimario, linkNoTexto } from "@/lib/ui"
@@ -232,7 +232,7 @@ export function Parceiros() {
             É professor ou responde por um laboratório? Também procuramos docentes dispostos a orientar
             projetos e espaço físico para montar e testar os robôs.{" "}
             <a
-              href={`mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent("Orientação ou espaço para o GEAR")}`}
+              href={CONTATO_ACADEMICO}
               data-cursor-hover
               className={linkNoTexto}
             >

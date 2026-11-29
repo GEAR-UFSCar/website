@@ -232,7 +232,7 @@ code {
 /* Respeita quem pediu menos movimento no sistema.
    Cobre o que é CSS: o marquee infinito, o pulse, o ping e todas as
    transições. O que é JS se cuida sozinho: framer-motion e Lenis em
-   components/smooth-scroll.tsx, a engrenagem WebGL em sentient-gear.tsx. */
+   components/smooth-scroll.tsx. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,9 +1,10 @@
 import { Hero } from "@/components/hero"
-import { About } from "@/components/about"
 import { Works } from "@/components/works"
 import { UniversidadeAberta } from "@/components/universidade-aberta"
+import { Cracha } from "@/components/cracha"
+import { About } from "@/components/about"
+import { Publicos } from "@/components/publicos"
 import { TechMarquee } from "@/components/tech-marquee"
-import { SectionBlend } from "@/components/section-blend"
 import { faseDoCiclo } from "@/lib/ciclo"
 import { cicloAtual } from "@/lib/ciclo-servidor"
 import { hojeISO } from "@/lib/datas"
@@ -11,22 +12,21 @@ import { hojeISO } from "@/lib/datas"
 // Mesmo intervalo de /ingressar: o hero e a página de ingresso viram juntos.
 export const revalidate = 600
 
+/*
+ * Ordem: prova antes de interpretação. O que é (com o AI Rover), onde já
+ * estivemos (fotos), como se entra, o que existe hoje, quem mais pode somar.
+ */
 export default async function Home() {
   const fase = faseDoCiclo(await cicloAtual(), hojeISO())
 
   return (
     <>
       <Hero fase={fase} />
-      <SectionBlend />
-      {/*
-       * Works antes de About de propósito. "Como Construímos a GEAR" traz
-       * decisão com justificativa; o bloco seguinte traz o estado atual da
-       * entidade. Na ordem anterior, a leitura interpretativa vinha antes da
-       * evidência que a sustenta.
-       */}
       <Works />
-      <About />
       <UniversidadeAberta />
+      <Cracha fase={fase} />
+      <About />
+      <Publicos />
       <TechMarquee />
     </>
   )
