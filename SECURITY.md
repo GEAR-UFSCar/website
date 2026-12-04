@@ -47,6 +47,11 @@ mudar.
   tabela por baixo continua fechada ao visitante (`npm run test:rls` e
   `npm run test:banco` conferem). Todo campo novo nessas views é decisão de
   publicação, não hábito.
+  **Só leitura:** view comum roda como o dono e passa por cima da RLS, então
+  qualquer view em `public` tem de ficar só com SELECT para os papéis da API.
+  Até a 049 isso não valia, e as views da vitrine aceitavam escrita de
+  anônimo (corrigido em 04/12/2026, sem sinal de uso). `test:banco` falha se
+  uma view nova aceitar escrita; `test:rls` sonda produção sem alterar nada.
 - **Três funções `SECURITY DEFINER` chamáveis sem login**:
   `feed_do_calendario(uuid)`, `calendario_token_valido(uuid)` e
   `documento_e_publico(text)`. Cada uma exige um segredo (token de assinatura
