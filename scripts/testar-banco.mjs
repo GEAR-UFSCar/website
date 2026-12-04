@@ -139,7 +139,7 @@ checar(
 )
 
 // Reexecutar é prometido nos cabeçalhos; para as três mais recentes, é testado.
-for (const prefixo of ["027", "028", "029", "038", "047"]) {
+for (const prefixo of ["027", "028", "029", "038", "047", "048"]) {
   const arquivo = arquivos.find((f) => f.startsWith(prefixo))
   if (!arquivo || sem.has(prefixo)) continue
   let erro = ""
@@ -1345,6 +1345,63 @@ checar("os cinco artigos-modelo existem", (await como(MEMBRO, `select count(*)::
 let erro44 = ""
 try { await db.exec(readFileSync(path.join(DIR, arquivos.find((f) => f.startsWith("044"))), "utf8")) } catch (e) { erro44 = String(e.message).split("\n")[0] }
 checar("a 044 pode ser reexecutada (sem duplicar artigos)", erro44 === "" && (await tenta(`select count(*)::int as n from public.artigos where titulo = 'Como instalar o ROS 2'`)).rows[0]?.n === 1, erro44)
+
+// --- 048: horas declaradas pelo membro ---------------------------------------------
+secao("048. HORAS DECLARADAS — o membro registra, outra pessoa com cargo aprova")
+
+const declarar = (uid, extra = "") =>
+  como(uid, `insert into public.horas_declaradas (data, horas, categoria, atividade${extra ? ", tarefa_id" : ""})
+             values (current_date - 1, 2.5, 'Desenvolvimento', 'Montei o chassi do seguidor'${extra ? `, '${extra}'` : ""}) returning id, status, frente, usuario_id`)
+
+const h1 = await declarar(MEMBRO, pautaId)
+checar("membro aprovado registra as próprias horas, ligadas a uma tarefa", passa(h1), h1.erro)
+checar("nasce Pendente, com a trilha do perfil", h1.rows[0]?.status === "Pendente" && h1.rows[0]?.frente === "Pesquisa", JSON.stringify(h1.rows[0]))
+const hId = h1.rows[0]?.id
+
+const autoaprovada = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade, status, revisado_por)
+  values (current_date, 1, 'Gestão', 'tentando já aprovado', 'Aprovada', '${MEMBRO}') returning status, revisado_por`)
+checar("ninguém registra já aprovado: status e revisor são zerados", autoaprovada.rows[0]?.status === "Pendente" && autoaprovada.rows[0]?.revisado_por === null, JSON.stringify(autoaprovada.rows[0]))
+checar("ninguém registra hora em nome de outra pessoa", bloqueado(await como(MEMBRO, `insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${FORA}', current_date, 1, 'Outro', 'pelo colega') returning 1`)))
+checar("conta não aprovada não registra", bloqueado(await declarar(NOVO)))
+checar("anônimo não registra", bloqueado(await anon(`insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${MEMBRO}', current_date, 1, 'Outro', 'xxx') returning 1`)))
+const futuro = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date + 2, 1, 'Outro', 'amanhã') returning 1`)
+checar("data no futuro é recusada (GE023)", futuro.codigo === "GE023", futuro.erro)
+checar("data com mais de 90 dias é recusada (GE023)", (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 91, 1, 'Outro', 'antigo') returning 1`)).codigo === "GE023")
+checar("mais de 12 h num registro é recusado", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 13, 'Outro', 'maratona') returning 1`)).ok)
+checar("categoria fora da lista é recusada", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Festa', 'xxx') returning 1`)).ok)
+
+checar("outro membro sem cargo não vê as horas de alguém", bloqueado(await como(FORA, `select 1 from public.horas_declaradas where id = '${hId}'`)))
+checar("quem tem cargo vê as horas de todos", passa(await como(PESQ, `select 1 from public.horas_declaradas where id = '${hId}'`)))
+checar("dono corrige enquanto Pendente", passa(await como(MEMBRO, `update public.horas_declaradas set horas = 3 where id = '${hId}' returning 1`)))
+const virou = await como(MEMBRO, `update public.horas_declaradas set status = 'Aprovada' where id = '${hId}' returning status`)
+checar("dono não aprova editando o status", virou.rows[0]?.status === "Pendente", JSON.stringify(virou.rows))
+checar("quem tem cargo não edita a hora alheia direto", bloqueado(await como(PESQ, `update public.horas_declaradas set horas = 10 where id = '${hId}' returning 1`)))
+
+const minhaHora = (await como(PESQ, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 2, 'Gestão', 'Reunião com o orientador') returning id`)).rows[0]?.id
+const autoRev = await como(PESQ, `select public.revisar_horas(array['${minhaHora}']::uuid[], true)`)
+checar("ninguém aprova as próprias horas (GE012)", autoRev.codigo === "GE012", autoRev.erro)
+checar("membro sem cargo não aprova", (await como(FORA, `select public.revisar_horas(array['${hId}']::uuid[], true)`)).codigo === "42501")
+const semMotivo = await como(PESQ, `select public.revisar_horas(array['${hId}']::uuid[], false, '  ')`)
+checar("recusar sem motivo é recusado (GE024)", semMotivo.codigo === "GE024", semMotivo.erro)
+const outra = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Estudo e formação', 'Lição 1 da Academia') returning id`)).rows[0]?.id
+const lote = await como(PESQ, `select public.revisar_horas(array['${hId}', '${outra}']::uuid[], true) as n`)
+checar("cargo aprova em lote e a função diz quantas", lote.rows[0]?.n === 2, lote.erro ?? JSON.stringify(lote.rows))
+const rev = (await tenta(`select status, revisado_por from public.horas_declaradas where id = '${hId}'`)).rows[0]
+checar("aprovada guarda quem aprovou", rev?.status === "Aprovada" && rev?.revisado_por === PESQ, JSON.stringify(rev))
+checar("aprovar de novo não muda nada (só Pendente entra)", (await como(PESQ, `select public.revisar_horas(array['${hId}']::uuid[], false, 'mudei de ideia') as n`)).rows[0]?.n === 0)
+const congelada = await como(MEMBRO, `update public.horas_declaradas set horas = 12 where id = '${hId}' returning 1`)
+checar("aprovada não muda mais, nem pelo dono", bloqueado(congelada), JSON.stringify(congelada))
+checar("dono não apaga hora aprovada", bloqueado(await como(MEMBRO, `delete from public.horas_declaradas where id = '${hId}' returning 1`)))
+checar("Presidência apaga lançamento errado mesmo aprovado", passa(await como(P, `delete from public.horas_declaradas where id = '${outra}' returning 1`)))
+
+const recusavel = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 4, 'Outro', 'Fiquei no lab') returning id`)).rows[0]?.id
+checar("cargo recusa com motivo", (await como(P, `select public.revisar_horas(array['${recusavel}']::uuid[], false, 'Diga o que fez no lab') as n`)).rows[0]?.n === 1)
+checar("o motivo chega ao dono", (await como(MEMBRO, `select motivo from public.horas_declaradas where id = '${recusavel}'`)).rows[0]?.motivo === "Diga o que fez no lab")
+checar("dono apaga a pendente que ele mesmo registrou", passa(await como(MEMBRO, `delete from public.horas_declaradas where id = (select id from public.horas_declaradas where atividade = 'tentando já aprovado') returning 1`)))
+
+secao("048. LANÇAMENTO DA GESTÃO — ganha categoria")
+checar("lançamento sem categoria vira Extensão e divulgação", (await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao) values ('${MEMBRO}', current_date, 3, 'Oficina na escola') returning categoria`)).rows[0]?.categoria === "Extensão e divulgação")
+checar("categoria fora da lista é recusada no lançamento", !(await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao, categoria) values ('${MEMBRO}', current_date, 3, 'x', 'Festa') returning 1`)).ok)
 
 // --- placar ------------------------------------------------------------------
 await db.close()

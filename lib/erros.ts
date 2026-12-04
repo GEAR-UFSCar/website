@@ -78,6 +78,9 @@ const POR_CODIGO: Record<string, string> = {
   GE020: "Para marcar bloqueio, diga o que está bloqueando.",
   GE021: "Informe o valor do gasto.",
   GE022: "Anexe o comprovante do gasto (link ou arquivo).",
+  GE023: "A data precisa estar entre hoje e 90 dias atrás.",
+  GE024: "Para recusar, escreva o motivo: a pessoa precisa saber o que corrigir.",
+  GE025: "Este registro já foi revisado e não muda mais.",
   // PostgREST.
   PGRST116: "Registro não encontrado.",
   PGRST301: "Sua sessão expirou. Entre novamente.",
