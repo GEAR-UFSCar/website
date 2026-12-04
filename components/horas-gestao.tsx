@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { mensagemSegura } from "@/lib/erros"
 import { hojeISO } from "@/lib/datas"
+import { CATEGORIAS_DO_MEMBRO } from "@/lib/horas"
 import { botaoEnviar, campoBase, rotuloBase } from "@/lib/ui"
 
 export type EventoChamada = { id: string; titulo: string; tipo: string; dia: string; horas: number }
@@ -110,7 +111,7 @@ export function ChamadaForm({ eventos, pessoas }: { eventos: EventoChamada[]; pe
 /** Horas fora de evento: viagem de competição, oficina, apresentação. */
 export function LancamentoForm({ pessoas }: { pessoas: Pessoa[] }) {
   const router = useRouter()
-  const vazio = { usuario_id: "", data: hojeISO(), horas: "", descricao: "" }
+  const vazio = { usuario_id: "", data: hojeISO(), horas: "", descricao: "", categoria: "Extensão e divulgação" }
   const [campos, setCampos] = useState(vazio)
   const [salvando, setSalvando] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -153,6 +154,12 @@ export function LancamentoForm({ pessoas }: { pessoas: Pessoa[] }) {
         <div className="md:col-span-3">
           <label htmlFor="lanc-desc" className={rotuloBase}>Atividade</label>
           <input id="lanc-desc" required maxLength={300} placeholder="Viagem à competição X" value={campos.descricao} onChange={set("descricao")} className={campoBase} />
+        </div>
+        <div>
+          <label htmlFor="lanc-categoria" className={rotuloBase}>Tipo</label>
+          <select id="lanc-categoria" value={campos.categoria} onChange={set("categoria")} className={campoBase}>
+            {CATEGORIAS_DO_MEMBRO.map((c) => <option key={c} value={c} className="bg-[var(--gear-ink)]">{c}</option>)}
+          </select>
         </div>
       </div>
       {msg && <p role="status" className="font-mono text-[11px] text-[var(--gear-amber)]">{msg}</p>}

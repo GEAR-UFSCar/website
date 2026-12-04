@@ -7,10 +7,19 @@
 export type Chamada = { id: string; dia: string; horas: number; atividade: string }
 export type HoraLancada = { id: string; data: string; horas: number; descricao: string }
 
-export type LinhaHoras = { chave: string; data: string; descricao: string; horas: number; origem: "Evento" | "Lançamento" }
+/** Horas que o próprio membro registrou (048); só as aprovadas entram no total. */
+export type HoraDeclarada = { id: string; data: string; horas: number; atividade: string }
 
-/** Junta chamada e lançamento avulso numa lista só, mais recente primeiro. */
-export function linhasDeHoras(chamadas: Chamada[], lancadas: HoraLancada[]): LinhaHoras[] {
+export type LinhaHoras = {
+  chave: string
+  data: string
+  descricao: string
+  horas: number
+  origem: "Evento" | "Lançamento" | "Registro próprio"
+}
+
+/** Junta chamada, lançamento avulso e registro próprio aprovado, mais recente primeiro. */
+export function linhasDeHoras(chamadas: Chamada[], lancadas: HoraLancada[], declaradas: HoraDeclarada[] = []): LinhaHoras[] {
   return [
     ...chamadas.map((c) => ({
       chave: c.id,
@@ -25,6 +34,13 @@ export function linhasDeHoras(chamadas: Chamada[], lancadas: HoraLancada[]): Lin
       descricao: l.descricao,
       horas: Number(l.horas),
       origem: "Lançamento" as const,
+    })),
+    ...declaradas.map((d) => ({
+      chave: d.id,
+      data: d.data,
+      descricao: d.atividade,
+      horas: Number(d.horas),
+      origem: "Registro próprio" as const,
     })),
   ].sort((a, b) => b.data.localeCompare(a.data))
 }
@@ -82,3 +98,149 @@ export function frequencia(pessoa: Esperado, sessoes: Sessao[], avisos: Set<stri
   const alerta = seguidas >= ALERTA_SEGUIDAS || (minhas.length > 0 && faltas / minhas.length >= ALERTA_PERCENTUAL)
   return { esperadas: minhas.length, faltas, avisadas, seguidas, alerta }
 }
+
+/*
+ * CATEGORIAS E RELATÓRIO (048)
+ * A lista espelha categoria_de_hora_valida() no banco. "Reuniões e eventos" é
+ * a categoria da chamada: o membro não escolhe, para a mesma reunião não
+ * entrar duas vezes (pela chamada e pelo registro próprio).
+ */
+export const CATEGORIAS_HORA = [
+  "Desenvolvimento",
+  "Estudo e formação",
+  "Reuniões e eventos",
+  "Extensão e divulgação",
+  "Competição",
+  "Gestão",
+  "Outro",
+] as const
+export type CategoriaHora = (typeof CATEGORIAS_HORA)[number]
+export const CATEGORIAS_DO_MEMBRO = CATEGORIAS_HORA.filter((c) => c !== "Reuniões e eventos")
+
+/** Exemplo de cada categoria, para quem registra não ficar em dúvida. */
+export const EXEMPLO_CATEGORIA: Record<CategoriaHora, string> = {
+  Desenvolvimento: "montar, programar, testar robô ou projeto",
+  "Estudo e formação": "lição da Academia, curso, leitura técnica",
+  "Reuniões e eventos": "entra pela chamada",
+  "Extensão e divulgação": "oficina, palestra, estande, visita a escola",
+  Competição: "preparação, treino, viagem e prova",
+  Gestão: "organização da entidade, documentos, contato com parceiros",
+  Outro: "o que não cabe nas outras",
+}
+
+/** Uma hora que conta, de qualquer origem, com o que o relatório precisa para agrupar. */
+export type RegistroHora = {
+  usuarioId: string
+  nome: string
+  data: string
+  horas: number
+  categoria: string
+  /** Trilha da atividade; null = geral (reunião de todos, gestão). */
+  frente: string | null
+  atividade: string
+  origem: "Chamada" | "Lançamento da gestão" | "Registro próprio"
+}
+
+export type LinhaPessoa = { usuarioId: string; nome: string; total: number; porCategoria: Record<string, number>; registros: number }
+export type Relatorio = {
+  de: string
+  ate: string
+  total: number
+  pessoas: LinhaPessoa[]
+  porFrente: { frente: string; total: number; pessoas: number }[]
+  porCategoria: { categoria: string; total: number }[]
+  porMes: { mes: string; total: number }[]
+  registros: RegistroHora[]
+}
+
+const somaEm = (mapa: Map<string, number>, chave: string, horas: number) => mapa.set(chave, (mapa.get(chave) ?? 0) + horas)
+
+/**
+ * Agrupa as horas do período [de, ate], datas "YYYY-MM-DD" inclusivas.
+ * Pessoas e trilhas em ordem de horas; categorias na ordem da lista; meses em
+ * ordem de calendário. Quem não tem hora no período não aparece.
+ */
+export function montarRelatorio(todos: RegistroHora[], de: string, ate: string): Relatorio {
+  const registros = todos
+    .filter((r) => r.data >= de && r.data <= ate)
+    .sort((a, b) => a.data.localeCompare(b.data) || a.nome.localeCompare(b.nome, "pt-BR"))
+
+  const pessoas = new Map<string, LinhaPessoa>()
+  const frentes = new Map<string, { total: number; pessoas: Set<string> }>()
+  const categorias = new Map<string, number>()
+  const meses = new Map<string, number>()
+
+  for (const r of registros) {
+    const h = Number(r.horas)
+    const p = pessoas.get(r.usuarioId) ?? { usuarioId: r.usuarioId, nome: r.nome, total: 0, porCategoria: {}, registros: 0 }
+    p.total += h
+    p.registros++
+    p.porCategoria[r.categoria] = (p.porCategoria[r.categoria] ?? 0) + h
+    pessoas.set(r.usuarioId, p)
+
+    const nomeFrente = r.frente ?? "Geral"
+    const f = frentes.get(nomeFrente) ?? { total: 0, pessoas: new Set<string>() }
+    f.total += h
+    f.pessoas.add(r.usuarioId)
+    frentes.set(nomeFrente, f)
+
+    somaEm(categorias, r.categoria, h)
+    somaEm(meses, r.data.slice(0, 7), h)
+  }
+
+  const ordemCategoria = (c: string) => {
+    const i = (CATEGORIAS_HORA as readonly string[]).indexOf(c)
+    return i === -1 ? CATEGORIAS_HORA.length : i
+  }
+
+  return {
+    de,
+    ate,
+    total: registros.reduce((s, r) => s + Number(r.horas), 0),
+    pessoas: [...pessoas.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR")),
+    porFrente: [...frentes.entries()]
+      .map(([frente, f]) => ({ frente, total: f.total, pessoas: f.pessoas.size }))
+      .sort((a, b) => b.total - a.total),
+    porCategoria: [...categorias.entries()]
+      .map(([categoria, total]) => ({ categoria, total }))
+      .sort((a, b) => ordemCategoria(a.categoria) - ordemCategoria(b.categoria)),
+    porMes: [...meses.entries()].map(([mes, total]) => ({ mes, total })).sort((a, b) => a.mes.localeCompare(b.mes)),
+    registros,
+  }
+}
+
+/** "2026-11" → "nov/2026". */
+export function nomeDoMes(mes: string) {
+  const NOMES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+  const [a, m] = mes.split("-").map(Number)
+  return `${NOMES[m - 1]}/${a}`
+}
+
+/**
+ * CSV para Excel e Google Planilhas em português: separador ";", vírgula
+ * decimal, data dd/mm/aaaa. Campo com ; " ou quebra de linha vai entre aspas.
+ * Quem chama acrescenta o BOM para o Excel ler os acentos.
+ */
+export function csvDeHoras(registros: RegistroHora[]): string {
+  const campo = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  const data = (d: string) => d.split("-").reverse().join("/")
+  const linhas = [
+    ["Data", "Membro", "Trilha", "Categoria", "Atividade", "Horas", "Origem"].join(";"),
+    ...registros.map((r) =>
+      [data(r.data), r.nome, r.frente ?? "Geral", r.categoria, r.atividade, String(Number(r.horas)).replace(".", ","), r.origem]
+        .map((v) => campo(String(v)))
+        .join(";"),
+    ),
+  ]
+  return linhas.join("\r\n")
+}
+
+/** "YYYY-MM-DD" deslocado em `n` dias, em UTC puro (sem fuso). */
+export function maisDiasISO(chave: string, n: number): string {
+  const [a, m, d] = chave.split("-").map(Number)
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10)
+}
+
+/** Início da atividade de extensão registrada na ProEx (01/10/2026 a 31/07/2027). */
+export const INICIO_EXTENSAO = "2026-10-01"
+export const FIM_EXTENSAO = "2027-07-31"

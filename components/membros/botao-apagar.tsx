@@ -21,7 +21,7 @@ export function BotaoApagar({
   descricao,
   depois,
 }: {
-  tabela: "eventos_chamada" | "horas_lancadas" | "caixa_lancamentos" | "pedidos_compra" | "registros" | "artigos" | "ciclos"
+  tabela: "eventos_chamada" | "horas_lancadas" | "caixa_lancamentos" | "pedidos_compra" | "registros" | "artigos" | "ciclos" | "horas_declaradas"
   id: string
   rotulo?: string
   /** Para o leitor de tela saber O QUE vai ser apagado. */
