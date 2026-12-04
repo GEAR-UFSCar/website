@@ -125,6 +125,10 @@ console.log("hoje: ok")
   const comHoras = primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 0 })
   assert.deepEqual(comHoras.map((p) => [p.id, p.feito]).at(-1), ["horas", false])
   assert.deepEqual(primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 2 }), [])
+  // 050: quem tem cargo vê o passo da verificação em duas etapas
+  const cargo = primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 2, duasEtapas: false })
+  assert.deepEqual(cargo.map((p) => [p.id, p.feito]).at(-1), ["duas-etapas", false])
+  assert.deepEqual(primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 2, duasEtapas: true }), [])
   console.log("primeirosPassos: ok")
 }
 

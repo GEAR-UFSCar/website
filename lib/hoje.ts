@@ -174,6 +174,8 @@ export function primeirosPassos(e: {
   registrouNoSprint: number | null
   /** Registros de horas próprios, de qualquer status (048). undefined/null: passo fora. */
   registrouHoras?: number | null
+  /** Só para quem tem cargo (050): undefined = passo fora. */
+  duasEtapas?: boolean
 }): Passo[] {
   const passos: (Passo | null)[] = [
     { id: "trilha", texto: "Escolher a sua trilha", href: "/membros/completar-perfil", feito: e.temFrente },
@@ -189,6 +191,9 @@ export function primeirosPassos(e: {
     e.registrouHoras === null || e.registrouHoras === undefined
       ? null
       : { id: "horas", texto: "Registrar suas primeiras horas", href: "/membros/horas", feito: e.registrouHoras > 0 },
+    e.duasEtapas === undefined
+      ? null
+      : { id: "duas-etapas", texto: "Ativar a verificação em duas etapas (você tem cargo)", href: "/membros/seguranca", feito: e.duasEtapas },
   ]
   const lista = passos.filter((p): p is Passo => p !== null)
   return lista.every((p) => p.feito) ? [] : lista
