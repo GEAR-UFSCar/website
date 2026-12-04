@@ -73,6 +73,7 @@ export default async function HojePage() {
   const [
     sprintsR, eventosR, metasR, avisosR, modulosR, progressoR, aprovacoesR, bloqueadosR, tarefasR,
     pesquisasR, respondiR, devolvidosR, emprestimosR, registrosR, comprasR, termoR, diarioR, licoesR, feitasR,
+    minhasHorasR, recusadasR, horasPendentesR,
   ] = await Promise.all([
     // Os meus e os da minha trilha: desde a 040 quem é da trilha escreve em todos eles.
     // `frente` vem do CHECK de perfis (três valores fixos); as aspas cobrem o "ç".
@@ -134,6 +135,17 @@ export default async function HojePage() {
     // 047: lições, para o "continuar" e a sequência de dias
     supabase.from("licoes").select("id, modulo_id, ordem, titulo"),
     supabase.from("licoes_feitas").select("licao_id, feita_em").eq("usuario_id", user.id).order("feita_em", { ascending: false }),
+    // 048: horas próprias (primeiro passo), recusadas há pouco (pede correção) e a fila de quem aprova
+    supabase.from("horas_declaradas").select("id", { count: "exact", head: true }).eq("usuario_id", user.id),
+    supabase
+      .from("horas_declaradas")
+      .select("id", { count: "exact", head: true })
+      .eq("usuario_id", user.id)
+      .eq("status", "Recusada")
+      .gte("revisado_em", maisDias(hoje, -14)),
+    comCargo
+      ? supabase.from("horas_declaradas").select("id", { count: "exact", head: true }).eq("status", "Pendente").neq("usuario_id", user.id)
+      : Promise.resolve({ count: null, error: null }),
   ])
   const pedidos = pedidosDeResposta({
     agora: Date.parse(agora),
@@ -142,6 +154,7 @@ export default async function HojePage() {
     respondi: (respondiR.data ?? []).map((p) => p.pesquisa_id),
     devolvidos: devolvidosR.error ? null : devolvidosR.count,
     emprestimos: emprestimosR.error ? null : (emprestimosR.data ?? []),
+    horasRecusadas: recusadasR.error ? null : recusadasR.count,
   })
   const minhasTarefas = (tarefasR.data ?? []) as unknown as {
     id: string
@@ -226,6 +239,7 @@ export default async function HojePage() {
     termo: termoR.error ? null : (termoR.count ?? 0),
     modulosConcluidos: progressoR.error ? null : (progressoR.data ?? []).filter((p) => p.concluido_em).length,
     registrouNoSprint: diarioR.error ? null : (diarioR.count ?? 0),
+    registrouHoras: minhasHorasR.error ? null : (minhasHorasR.count ?? 0),
   })
 
   const numeros = [
@@ -288,6 +302,7 @@ export default async function HojePage() {
               bloqueados={bloqueadosR.error ? null : (bloqueadosR.count ?? 0)}
               registros={registrosR.error ? null : (registrosR.count ?? 0)}
               compras={decideCompras ? (comprasR.error ? null : (comprasR.count ?? 0)) : undefined}
+              horas={horasPendentesR.error ? undefined : (horasPendentesR.count ?? 0)}
             />
           )}
         </div>

@@ -247,3 +247,27 @@ export function BaixarCsv({ conteudo, arquivo }: { conteudo: string; arquivo: st
     </button>
   )
 }
+
+/** Mostra um texto pronto e copia com um clique; sem permissão de área de transferência, o texto continua selecionável. */
+export function CopiarTexto({ texto, rotulo = "Copiar texto" }: { texto: string; rotulo?: string }) {
+  const [copiado, setCopiado] = useState(false)
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2500)
+    } catch {
+      setCopiado(false)
+    }
+  }
+  return (
+    <div>
+      <button type="button" onClick={copiar} data-cursor-hover className={`nao-imprimir ${botaoSecundario}`}>
+        {copiado ? "Copiado" : rotulo}
+      </button>
+      <pre className="mt-4 max-w-3xl overflow-x-auto whitespace-pre-wrap border border-linha bg-[var(--gear-navy)] p-6 font-mono text-[12px] leading-relaxed text-foreground print:bg-transparent">
+        {texto}
+      </pre>
+    </div>
+  )
+}

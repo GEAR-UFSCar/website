@@ -81,6 +81,7 @@ const POR_CODIGO: Record<string, string> = {
   GE023: "A data precisa estar entre hoje e 90 dias atrás.",
   GE024: "Para recusar, escreva o motivo: a pessoa precisa saber o que corrigir.",
   GE025: "Este registro já foi revisado e não muda mais.",
+  GE026: "Com este registro o dia passa de 16 h. Confira as horas desse dia.",
   // PostgREST.
   PGRST116: "Registro não encontrado.",
   PGRST301: "Sua sessão expirou. Entre novamente.",

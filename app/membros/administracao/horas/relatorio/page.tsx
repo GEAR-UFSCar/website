@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { BaixarCsv } from "@/components/horas-membro"
+import { BaixarCsv, CopiarTexto } from "@/components/horas-membro"
 import { ErroDados } from "@/components/erro-dados"
 import { BotaoImprimir } from "@/components/membros/botao-imprimir"
 import { PageHeader } from "@/components/membros/page-header"
@@ -15,8 +15,10 @@ import {
   maisDiasISO,
   montarRelatorio,
   nomeDoMes,
+  textoDoRelatorio,
   type RegistroHora,
 } from "@/lib/horas"
+import { FRENTES } from "@/lib/administracao"
 import { createClient } from "@/lib/supabase/server"
 import { botaoEnviar, campoBase, linkNoTexto, paginaMembrosLarga, rotuloBase } from "@/lib/ui"
 
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-type Busca = { de?: string; ate?: string }
+type Busca = { de?: string; ate?: string; frente?: string }
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 const valida = (v: string | undefined, padrao: string) => (v && DATA.test(v) ? v : padrao)
@@ -38,6 +40,10 @@ const th = "py-2 pr-4 font-mono text-[10px] font-normal uppercase tracking-[0.2e
  * evento (033), lançamento da Gestão (033) e registro próprio aprovado (048).
  * Pendente não entra; o total delas aparece à parte, para ninguém fechar o
  * relatório sem aprovar a fila.
+ *
+ * Com `frente`, o recorte é da trilha: só horas marcadas nela (reunião geral e
+ * lançamento da Gestão, que não têm trilha, ficam de fora) e só os membros dela
+ * na conta de quem ficou sem horas.
  */
 export default async function RelatorioHorasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const params = await searchParams
@@ -45,6 +51,8 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
   let de = valida(params.de, INICIO_EXTENSAO)
   let ate = valida(params.ate, hoje)
   if (de > ate) [de, ate] = [ate, de]
+  const frente = (FRENTES as readonly string[]).includes(params.frente ?? "") ? (params.frente as string) : null
+  const comFiltro = (base: string) => `${base}${frente ? `&frente=${encodeURIComponent(frente)}` : ""}`
 
   const supabase = await createClient()
   const [pessoasR, chamadasR, lancadasR, declaradasR, pendentesR] = await Promise.all([
@@ -65,8 +73,9 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
   ])
   const erro = pessoasR.error ?? chamadasR.error ?? lancadasR.error ?? declaradasR.error
 
-  const pessoas = (pessoasR.data ?? []) as { id: string; nome_completo: string | null; frente: string | null; cargo: string | null }[]
-  const nome = new Map(pessoas.map((p) => [p.id, p.nome_completo ?? "sem nome"]))
+  const todasPessoas = (pessoasR.data ?? []) as { id: string; nome_completo: string | null; frente: string | null; cargo: string | null }[]
+  const nome = new Map(todasPessoas.map((p) => [p.id, p.nome_completo ?? "sem nome"]))
+  const pessoas = frente ? todasPessoas.filter((p) => p.frente === frente) : todasPessoas
   const nomeDe = (id: string) => nome.get(id) ?? "ex-membro"
 
   type ChamadaBruta = { usuario_id: string; dia: string; horas: number; atividade: string; evento: { frente_vinculada: string | null } | null }
@@ -106,13 +115,16 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
     ),
   ]
 
-  const rel = montarRelatorio(registros, de, ate)
-  const encontros = new Set(chamadas.map((c) => `${c.atividade}|${c.dia}`)).size
+  const doRecorte = frente ? registros.filter((r) => r.frente === frente) : registros
+  const rel = montarRelatorio(doRecorte, de, ate)
+  const encontros = new Set(
+    chamadas.filter((c) => !frente || c.evento?.frente_vinculada === frente).map((c) => `${c.atividade}|${c.dia}`),
+  ).size
   const pendente = ((pendentesR.data ?? []) as { horas: number }[]).reduce((s, p) => s + Number(p.horas), 0)
   const comHoras = new Set(rel.pessoas.map((p) => p.usuarioId))
   const semHoras = pessoas.filter((p) => !comHoras.has(p.id))
   const categoriasUsadas = CATEGORIAS_HORA.filter((c) => rel.porCategoria.some((x) => x.categoria === c))
-  const frenteDoPerfil = new Map(pessoas.map((p) => [p.id, p.frente]))
+  const frenteDoPerfil = new Map(todasPessoas.map((p) => [p.id, p.frente]))
   const maior = (xs: { total: number }[]) => Math.max(1, ...xs.map((x) => x.total))
 
   const mesAtual = hoje.slice(0, 8) + "01"
@@ -144,12 +156,19 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
           <label htmlFor="rel-ate" className={rotuloBase}>Até</label>
           <input id="rel-ate" name="ate" type="date" defaultValue={ate} className={campoBase} />
         </div>
+        <div>
+          <label htmlFor="rel-frente" className={rotuloBase}>Trilha</label>
+          <select id="rel-frente" name="frente" defaultValue={frente ?? ""} className={campoBase}>
+            <option value="" className="bg-[var(--gear-ink)]">Toda a entidade</option>
+            {FRENTES.map((f) => <option key={f} value={f} className="bg-[var(--gear-ink)]">{f}</option>)}
+          </select>
+        </div>
         <button type="submit" className={botaoEnviar}>Ver período</button>
         <p className="w-full font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
           {atalhos.map((a, i) => (
             <span key={a.rotulo}>
               {i > 0 && " · "}
-              <Link href={`?de=${a.de}&ate=${a.ate}`} className={linkNoTexto}>{a.rotulo}</Link>
+              <Link href={comFiltro(`?de=${a.de}&ate=${a.ate}`)} className={linkNoTexto}>{a.rotulo}</Link>
             </span>
           ))}
         </p>
@@ -169,11 +188,15 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
               </p>
               <h2 className="mt-3 font-sans text-2xl font-normal">
                 {dataDoDia(de)} a {dataDoDia(ate)}
+                {frente && <span className="text-muted-foreground"> · Trilha {frente}</span>}
               </h2>
             </div>
             <div className="nao-imprimir flex flex-wrap gap-3">
               <BotaoImprimir rotulo="Imprimir / PDF" />
-              <BaixarCsv conteudo={csvDeHoras(rel.registros)} arquivo={`horas-gear-${de}-a-${ate}.csv`} />
+              <BaixarCsv
+                conteudo={csvDeHoras(rel.registros)}
+                arquivo={`horas-gear-${frente ? `${frente.toLowerCase()}-` : ""}${de}-a-${ate}.csv`}
+              />
             </div>
           </div>
 
@@ -214,7 +237,15 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
                   <tbody>
                     {rel.pessoas.map((p) => (
                       <tr key={p.usuarioId} className="border-b border-linha">
-                        <td className="py-2 pr-4 font-sans text-sm">{p.nome}</td>
+                        <td className="py-2 pr-4 font-sans text-sm">
+                          {p.nome}
+                          <Link
+                            href={`/membros/administracao/horas/declaracao/${p.usuarioId}?de=${de}&ate=${ate}`}
+                            className="nao-imprimir ml-3 font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--gear-amber)] hover:underline"
+                          >
+                            Declaração
+                          </Link>
+                        </td>
                         <td className="py-2 pr-4 font-mono text-[11px] text-muted-foreground">{frenteDoPerfil.get(p.usuarioId) ?? "—"}</td>
                         {categoriasUsadas.map((c) => (
                           <td key={c} className={`py-2 pr-4 ${numero} text-muted-foreground`}>
@@ -283,6 +314,14 @@ export default async function RelatorioHorasPage({ searchParams }: { searchParam
               </p>
             </Secao>
           )}
+
+          <Secao titulo="Texto para o relatório da ProEx">
+            <p className="nao-imprimir mb-4 max-w-[70ch] font-sans text-sm font-light text-muted-foreground">
+              Os números acima em texto corrido, para colar no relatório da atividade de extensão. Ao contrário da aba
+              ProEx em Métricas, que estima a carga pela média semanal, aqui é o que foi registrado.
+            </p>
+            <CopiarTexto texto={textoDoRelatorio({ rel, membros: pessoas.length, encontros, frente })} />
+          </Secao>
 
           <Secao titulo={`Atividades (${rel.registros.length})`}>
             {rel.registros.length === 0 ? (

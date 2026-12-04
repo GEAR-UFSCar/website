@@ -107,6 +107,8 @@ console.log("hoje: ok")
   const s = pedidosDeResposta({ ...base, pesquisas: null, devolvidos: null, emprestimos: [{ prazo: "2026-11-30" }] })
   assert.deepEqual(s.map((p) => [p.id, p.quantos, p.alerta]), [["emprestimo", 1, false]])
   assert.deepEqual(pedidosDeResposta({ ...base, pesquisas: [], devolvidos: 0, emprestimos: null }), [])
+  const recusa = pedidosDeResposta({ ...base, pesquisas: [], devolvidos: 0, emprestimos: null, horasRecusadas: 2 })
+  assert.deepEqual(recusa.map((p) => [p.id, p.quantos, p.alerta]), [["horas", 2, true]])
   console.log("pedidosDeResposta: ok")
 }
 
@@ -119,6 +121,10 @@ console.log("hoje: ok")
   assert.deepEqual(meio.map((p) => [p.id, p.feito]), [["trilha", true], ["termo", true], ["modulo", false]])
   // tudo feito: some
   assert.deepEqual(primeirosPassos({ temFrente: true, termo: 2, modulosConcluidos: 3, registrouNoSprint: 1 }), [])
+  // 048: o passo de horas entra quando dá para saber, e conta para sumir a lista
+  const comHoras = primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 0 })
+  assert.deepEqual(comHoras.map((p) => [p.id, p.feito]).at(-1), ["horas", false])
+  assert.deepEqual(primeirosPassos({ temFrente: true, termo: 1, modulosConcluidos: 1, registrouNoSprint: 1, registrouHoras: 2 }), [])
   console.log("primeirosPassos: ok")
 }
 

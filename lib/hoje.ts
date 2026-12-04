@@ -140,6 +140,8 @@ export function pedidosDeResposta(e: {
   respondi: string[]
   devolvidos: number | null
   emprestimos: { prazo: string | null }[] | null
+  /** Registros de horas recusados nos últimos dias (048). */
+  horasRecusadas?: number | null
 }): PedidoDeResposta[] {
   const responder = e.pesquisas ? e.pesquisas.filter((p) => aberta(p, e.agora) && !e.respondi.includes(p.id)).length : 0
   const atrasados = (e.emprestimos ?? []).filter((x) => x.prazo && x.prazo < e.hoje).length
@@ -147,6 +149,7 @@ export function pedidosDeResposta(e: {
   return [
     { id: "pesquisa", texto: responder === 1 ? "Pesquisa anônima para responder" : "Pesquisas anônimas para responder", href: "/membros/pesquisas", quantos: responder, alerta: false },
     { id: "devolvido", texto: "Registros devolvidos para você corrigir", href: "/membros/formularios", quantos: e.devolvidos ?? 0, alerta: true },
+    { id: "horas", texto: "Horas recusadas: veja o motivo e registre de novo", href: "/membros/horas", quantos: e.horasRecusadas ?? 0, alerta: true },
     {
       id: "emprestimo",
       texto: atrasados ? `Itens do inventário com você (${atrasados} com prazo vencido)` : "Itens do inventário com você",
@@ -169,6 +172,8 @@ export function primeirosPassos(e: {
   termo: number | null
   modulosConcluidos: number | null
   registrouNoSprint: number | null
+  /** Registros de horas próprios, de qualquer status (048). undefined/null: passo fora. */
+  registrouHoras?: number | null
 }): Passo[] {
   const passos: (Passo | null)[] = [
     { id: "trilha", texto: "Escolher a sua trilha", href: "/membros/completar-perfil", feito: e.temFrente },
@@ -181,6 +186,9 @@ export function primeirosPassos(e: {
     e.registrouNoSprint === null
       ? null
       : { id: "diario", texto: "Registrar no sprint da trilha o que você fez", href: "/membros/frente", feito: e.registrouNoSprint > 0 },
+    e.registrouHoras === null || e.registrouHoras === undefined
+      ? null
+      : { id: "horas", texto: "Registrar suas primeiras horas", href: "/membros/horas", feito: e.registrouHoras > 0 },
   ]
   const lista = passos.filter((p): p is Passo => p !== null)
   return lista.every((p) => p.feito) ? [] : lista
