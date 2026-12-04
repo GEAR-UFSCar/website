@@ -175,6 +175,40 @@ for (const tabela of TABELAS) {
   )
 }
 
+// --- 2b. escrita pelas views públicas (049) ----------------------------------
+console.log("\n2b. VIEWS PÚBLICAS — só leitura (049)")
+
+/*
+ * View comum roda como o dono e passa por cima da RLS: se o papel anon tiver
+ * UPDATE/DELETE nela, a escrita chega à tabela de baixo. A sonda filtra por um
+ * valor que não existe, então mesmo com a brecha aberta nada é alterado: o que
+ * importa é a resposta. 42501 = fechado; 200/204 = aberto.
+ */
+const SONDAS = [
+  ["agenda_publica", "titulo=eq.__sonda_de_seguranca__", { titulo: "x" }],
+  ["documentos_publicos", "titulo=eq.__sonda_de_seguranca__", { titulo: "x" }],
+  ["metricas_publicas", "periodo=eq.0000.0", { periodo: "0000.0" }],
+]
+for (const [view, filtro, corpo] of SONDAS) {
+  for (const metodo of ["PATCH", "DELETE"]) {
+    const resposta = await fetch(`${REST}/${view}?${filtro}`, {
+      method: metodo,
+      headers: { ...CABECALHOS, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: metodo === "PATCH" ? JSON.stringify(corpo) : undefined,
+    })
+    if (resposta.status === 404) {
+      pendente(`${view}: ${metodo} negado`, "view não existe (migração não aplicada)")
+      continue
+    }
+    const detalhe = await resposta.json().catch(() => ({}))
+    checar(
+      `${view}: ${metodo} negado ao anônimo`,
+      detalhe?.code === "42501",
+      resposta.ok ? "ABERTO — falta rodar supabase/049_views_publicas_so_leitura.sql" : `esperava 42501, veio ${detalhe?.code ?? resposta.status}`,
+    )
+  }
+}
+
 // --- 3. predicados de autorização (SEC-07) -----------------------------------
 console.log("\n3. PREDICADOS — não devem ser executáveis sem sessão")
 

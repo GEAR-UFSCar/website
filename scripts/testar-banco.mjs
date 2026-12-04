@@ -139,7 +139,7 @@ checar(
 )
 
 // Reexecutar é prometido nos cabeçalhos; para as três mais recentes, é testado.
-for (const prefixo of ["027", "028", "029", "038", "047", "048"]) {
+for (const prefixo of ["027", "028", "029", "038", "047", "048", "049"]) {
   const arquivo = arquivos.find((f) => f.startsWith(prefixo))
   if (!arquivo || sem.has(prefixo)) continue
   let erro = ""
@@ -1402,6 +1402,65 @@ checar("dono apaga a pendente que ele mesmo registrou", passa(await como(MEMBRO,
 secao("048. LANÇAMENTO DA GESTÃO — ganha categoria")
 checar("lançamento sem categoria vira Extensão e divulgação", (await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao) values ('${MEMBRO}', current_date, 3, 'Oficina na escola') returning categoria`)).rows[0]?.categoria === "Extensão e divulgação")
 checar("categoria fora da lista é recusada no lançamento", !(await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao, categoria) values ('${MEMBRO}', current_date, 3, 'x', 'Festa') returning 1`)).ok)
+
+// --- 049: views públicas só leem ----------------------------------------------------
+secao("049. VIEWS PÚBLICAS — o visitante lê, não escreve")
+
+// Uma view comum roda com a permissão de quem a criou (postgres, dono das
+// tabelas), e o dono passa por cima da RLS. Se ela for atualizável, INSERT,
+// UPDATE e DELETE nela chegam à tabela de baixo sem passar por política nenhuma.
+await db.exec(`
+  insert into public.eventos (titulo, tipo, data_inicio, publico) values ('Evento público de teste', 'Reunião', now(), true);
+  insert into public.metricas_periodo (periodo, frente, status) values ('2099.1', null, 'Fechado') on conflict do nothing;
+`)
+for (const [papel, uid] of [["anon", null], ["authenticated", NOVO], ["authenticated", MEMBRO]]) {
+  const quem = uid === null ? "anônimo" : uid === NOVO ? "conta não aprovada" : "membro aprovado"
+  const ins = await comoPapel(papel, uid, `insert into public.agenda_publica (titulo, tipo, data_inicio) values ('INVADIDO', 'Reunião', now()) returning 1`)
+  checar(`${quem} não cria evento pela agenda pública`, !ins.ok, "CRIOU")
+  const upd = await comoPapel(papel, uid, `update public.agenda_publica set titulo = 'PICHADO' returning 1`)
+  checar(`${quem} não altera evento pela agenda pública`, !upd.ok, "ALTEROU")
+  const del = await comoPapel(papel, uid, `delete from public.agenda_publica returning 1`)
+  checar(`${quem} não apaga evento pela agenda pública`, !del.ok, "APAGOU")
+  checar(`${quem} não altera métricas pela vitrine`, !(await comoPapel(papel, uid, `update public.metricas_publicas set periodo = 'x' returning 1`)).ok, "ALTEROU")
+  checar(`${quem} não apaga métricas pela vitrine`, !(await comoPapel(papel, uid, `delete from public.metricas_publicas returning 1`)).ok, "APAGOU")
+  checar(`${quem} não altera documento pela vitrine`, !(await comoPapel(papel, uid, `update public.documentos_publicos set titulo = 'x' returning 1`)).ok, "ALTEROU")
+  checar(`${quem} não apaga documento pela vitrine`, !(await comoPapel(papel, uid, `delete from public.documentos_publicos returning 1`)).ok, "APAGOU")
+}
+checar("o evento público continua intacto", (await tenta(`select count(*)::int as n from public.eventos where titulo = 'Evento público de teste'`)).rows[0]?.n === 1)
+checar("e o visitante continua lendo a agenda", passa(await anon(`select titulo from public.agenda_publica where titulo = 'Evento público de teste'`)))
+checar("e lendo as métricas", (await anon(`select 1 from public.metricas_publicas`)).ok)
+
+// Nenhuma tabela ou view de public aceita escrita direta do visitante: o que o
+// público faz (lista de espera) passa por função.
+const escritaAnon = (await tenta(`
+  select string_agg(c.relname, ', ' order by c.relname) as quais
+    from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+     and (has_table_privilege('anon', c.oid, 'INSERT') or has_table_privilege('anon', c.oid, 'UPDATE')
+          or has_table_privilege('anon', c.oid, 'DELETE') or has_table_privilege('anon', c.oid, 'TRUNCATE'))
+`)).rows[0]?.quais
+checar("anon não tem INSERT/UPDATE/DELETE/TRUNCATE em nada de public", !escritaAnon, escritaAnon)
+const viewsComEscrita = (await tenta(`
+  select string_agg(c.relname, ', ') as quais from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+     and (has_table_privilege('authenticated', c.oid, 'INSERT') or has_table_privilege('authenticated', c.oid, 'UPDATE')
+          or has_table_privilege('authenticated', c.oid, 'DELETE'))
+`)).rows[0]?.quais
+checar("nenhuma view aceita escrita de quem está logado", !viewsComEscrita, viewsComEscrita)
+await db.exec(`create table public.tabela_nova_de_teste (id int); create view public.view_nova_de_teste as select 1 as x;`)
+checar("tabela criada depois já nasce sem escrita anônima", !(await tenta(`select has_table_privilege('anon', 'public.tabela_nova_de_teste', 'INSERT') as p`)).rows[0]?.p)
+// view nova de quem está logado: o Postgres não separa view de tabela no padrão;
+// quem pega é a checagem "nenhuma view aceita escrita" acima, que roda na CI
+checar("e a checagem de views pega a view nova", ((await tenta(`
+  select string_agg(c.relname, ', ') as quais from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'v' and has_table_privilege('authenticated', c.oid, 'UPDATE')`)).rows[0]?.quais ?? "").includes("view_nova_de_teste"))
+await db.exec(`drop view public.view_nova_de_teste; drop table public.tabela_nova_de_teste;`)
+const gatilhosExpostos = (await tenta(`
+  select string_agg(p.proname, ', ') as quais from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+     and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+`)).rows[0]?.quais
+checar("nenhuma função de gatilho executável pela API", !gatilhosExpostos, gatilhosExpostos)
 
 // --- placar ------------------------------------------------------------------
 await db.close()

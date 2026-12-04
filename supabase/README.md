@@ -63,6 +63,8 @@ a anterior não rodou.
 | 045 | `tres_trilhas.sql` | **volta para três trilhas**: desfaz a parte 1 da 042 (`Desenvolvimento e Projetos` → `Projetos`, sem `Extensão`); para sem mexer se já houver dado em Extensão |
 | 046 | `avisos_de_partida.sql` | alertas `sem_revisor` e `sem_ciclo` para a diretoria; `modulos` e `sprint_tarefas` respondem 42501 a visitante antes de validar |
 | 047 | `licoes.sql` | **Lições** dentro da competência (`licoes`: texto em markdown, vídeo, quiz em jsonb; membro lê, cargo escreve) e **`licoes_feitas`** (cada um marca/desmarca a sua, sem reescrever a data; cargo lê todas). `modulos.requisito_id`: competência recomendada antes, sem trava. Não apaga dado | 046 |
+| 048 | `horas_declaradas.sql` | **Horas registradas pelo próprio membro** (`horas_declaradas`): nasce Pendente, conta depois que alguém com cargo aprova por `revisar_horas()` (em lote, nunca as próprias, recusa com motivo); até 12 h por registro e 16 h por dia, data entre hoje e 90 dias atrás (GE023–GE026). `horas_lancadas` ganha `categoria`. Não apaga dado | 047 |
+| 049 | `views_publicas_so_leitura.sql` | **Correção de segurança (04/12/2026)**: as views da vitrine aceitavam INSERT/UPDATE/DELETE de anônimo e de qualquer logado, passando por cima da RLS (view roda como o dono). Views ficam só com SELECT; anon perde escrita e TRUNCATE em tudo de `public`, inclusive no que for criado depois; funções de gatilho saem da API. Só tira permissão | 048 |
 
 Duas armadilhas conhecidas:
 
