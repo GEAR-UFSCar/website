@@ -87,6 +87,16 @@ const PREAMBULO = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- 050: o JWT (de onde sai o nível da sessão, aal1/aal2) e os fatores de MFA
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
+  create table auth.mfa_factors (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null,
+    factor_type text not null default 'totp',
+    status text not null default 'unverified'
+  );
 
   create table storage.buckets (
     id text primary key, name text, public boolean default false,
@@ -139,7 +149,7 @@ checar(
 )
 
 // Reexecutar é prometido nos cabeçalhos; para as três mais recentes, é testado.
-for (const prefixo of ["027", "028", "029", "038", "047", "048", "049"]) {
+for (const prefixo of ["027", "028", "029", "038", "047", "048", "049", "050"]) {
   const arquivo = arquivos.find((f) => f.startsWith(prefixo))
   if (!arquivo || sem.has(prefixo)) continue
   let erro = ""
@@ -1468,6 +1478,37 @@ const gatilhosExpostos = (await tenta(`
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
 `)).rows[0]?.quais
 checar("nenhuma função de gatilho executável pela API", !gatilhosExpostos, gatilhosExpostos)
+
+// --- 050: duas etapas ---------------------------------------------------------------
+secao("050. DUAS ETAPAS — quem ativou só entra com o código; quem não ativou segue igual")
+
+/** Como `como`, mas com o nível da sessão no JWT, como o Supabase manda depois do código. */
+async function comoNivel(uid, aal, sql) {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); select set_config('request.jwt.claims','{"aal":"${aal}"}',false);`)
+  const r = await tenta(sql)
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub','',false); select set_config('request.jwt.claims','',false);`)
+  return r
+}
+const predicados = `select public.e_membro() as membro, public.tem_cargo() as cargo, public.e_diretoria() as diretoria`
+
+let semFator = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("sem verificação ativada, a sessão comum vale como antes", semFator?.membro && semFator?.cargo && semFator?.diretoria, JSON.stringify(semFator))
+await db.exec(`insert into auth.mfa_factors (user_id, status) values ('${P}', 'unverified')`)
+semFator = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("fator começado e não confirmado não muda nada", semFator?.membro && semFator?.diretoria, JSON.stringify(semFator))
+await db.exec(`update auth.mfa_factors set status = 'verified' where user_id = '${P}'`)
+const meia = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("com verificação ativada, sessão sem o código não é membro, cargo nem diretoria", meia && !meia.membro && !meia.cargo && !meia.diretoria, JSON.stringify(meia))
+checar("e não lê atas", bloqueado(await comoNivel(P, "aal1", `select 1 from public.atas`)))
+checar("nem eventos", bloqueado(await comoNivel(P, "aal1", `select 1 from public.eventos`)))
+checar("nem aprova cargo de ninguém", bloqueado(await comoNivel(P, "aal1", `update public.perfis set cargo = 'Marketing' where id = '${MEMBRO}' returning 1`)))
+checar("mas lê o próprio perfil (a tela do código precisa)", passa(await comoNivel(P, "aal1", `select 1 from public.perfis where id = '${P}'`)))
+const inteira = (await comoNivel(P, "aal2", predicados)).rows[0]
+checar("depois do código (aal2), tudo volta", inteira?.membro && inteira?.cargo && inteira?.diretoria, JSON.stringify(inteira))
+checar("e lê as atas", passa(await comoNivel(P, "aal2", `select 1 from public.atas`)))
+checar("o fator de uma pessoa não afeta outra", (await comoNivel(MEMBRO, "aal1", `select public.e_membro() as m`)).rows[0]?.m === true)
+checar("anônimo não chama segundo_fator_ok()", !(await anon(`select public.segundo_fator_ok()`)).ok)
+await db.exec(`delete from auth.mfa_factors`)
 
 // --- placar ------------------------------------------------------------------
 await db.close()

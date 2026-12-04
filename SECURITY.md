@@ -73,6 +73,14 @@ mudar.
   antes. Trocar o e-mail depois de criada a conta não passa pelo gatilho — a
   barreira real é a aprovação da diretoria.
 
+## Verificação em duas etapas
+
+Opcional para todos, recomendada a quem tem cargo (a tela Hoje lembra). Ativa
+em `/membros/seguranca`, com qualquer app TOTP. Quem ativou só é membro, cargo
+ou diretoria no banco numa sessão que passou pelo código (`aal2`, migração
+050); o proxy manda a sessão de senha para `/entrar/codigo`. Celular perdido:
+a Presidência remove o fator em Supabase › Authentication › Users.
+
 ## Para quem mantém o site
 
 As regras de acesso ficam no banco (RLS), em `supabase/`. Uma correção de

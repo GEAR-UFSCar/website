@@ -151,6 +151,7 @@ export function destinosDaPaleta(comCargo: boolean): Destino[] {
       : []),
     { rotulo: "Buscar pessoa", detalhe: "Ação", href: "/membros/diretorio?busca=1" },
     { rotulo: "Editar perfil", detalhe: "Conta", href: "/membros/completar-perfil" },
+    { rotulo: "Verificação em duas etapas", detalhe: "Conta", href: "/membros/seguranca" },
   ]
 }
 
@@ -222,6 +223,7 @@ const TITULOS: Record<string, string> = {
   "/membros/administracao/cargos": "Cargos e aprovação",
   "/membros/administracao/patrimonio": "Patrimônio",
   "/membros/completar-perfil": "Completar perfil",
+  "/membros/seguranca": "Segurança da conta",
   "/membros/aguardando": "Aguardando aprovação",
 }
 

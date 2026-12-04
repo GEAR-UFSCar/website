@@ -103,5 +103,26 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(login)
   }
 
+  /*
+   * Verificação em duas etapas (050). Quem ativou e entrou só com a senha
+   * (sessão aal1) vai para a tela do código antes de ver a área de membros.
+   * Sem rede: o nível sai do JWT e os fatores, da sessão no cookie.
+   *
+   * De novo, é a porta da tela; a barreira é o banco, onde e_membro() e os
+   * outros predicados exigem aal2 de quem tem fator confirmado.
+   */
+  if (user && request.nextUrl.pathname.startsWith(AREA_RESTRITA)) {
+    const { data: nivel } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (nivel?.nextLevel === "aal2" && nivel.currentLevel !== "aal2") {
+      const codigo = request.nextUrl.clone()
+      codigo.pathname = "/entrar/codigo"
+      codigo.search = `?proximo=${encodeURIComponent(request.nextUrl.pathname)}`
+      const resposta = NextResponse.redirect(codigo)
+      // a renovação da sessão feita acima não pode se perder no redirecionamento
+      supabaseResponse.cookies.getAll().forEach((c) => resposta.cookies.set(c))
+      return resposta
+    }
+  }
+
   return supabaseResponse
 }

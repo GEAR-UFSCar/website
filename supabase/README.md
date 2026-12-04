@@ -65,6 +65,7 @@ a anterior não rodou.
 | 047 | `licoes.sql` | **Lições** dentro da competência (`licoes`: texto em markdown, vídeo, quiz em jsonb; membro lê, cargo escreve) e **`licoes_feitas`** (cada um marca/desmarca a sua, sem reescrever a data; cargo lê todas). `modulos.requisito_id`: competência recomendada antes, sem trava. Não apaga dado | 046 |
 | 048 | `horas_declaradas.sql` | **Horas registradas pelo próprio membro** (`horas_declaradas`): nasce Pendente, conta depois que alguém com cargo aprova por `revisar_horas()` (em lote, nunca as próprias, recusa com motivo); até 12 h por registro e 16 h por dia, data entre hoje e 90 dias atrás (GE023–GE026). `horas_lancadas` ganha `categoria`. Não apaga dado | 047 |
 | 049 | `views_publicas_so_leitura.sql` | **Correção de segurança (04/12/2026)**: as views da vitrine aceitavam INSERT/UPDATE/DELETE de anônimo e de qualquer logado, passando por cima da RLS (view roda como o dono). Views ficam só com SELECT; anon perde escrita e TRUNCATE em tudo de `public`, inclusive no que for criado depois; funções de gatilho saem da API. Só tira permissão | 048 |
+| 050 | `duas_etapas.sql` | **Verificação em duas etapas vale no banco**: `segundo_fator_ok()` e os predicados (`e_membro`, `tem_cargo`, `e_diretoria`, `e_financeiro`, `e_revisor`, `tem_voto`) passam a exigir sessão aal2 de quem tem fator TOTP confirmado. Quem não ativou segue igual. Rodar junto com o deploy da tela `/membros/seguranca` e de `/entrar/codigo` | 049 |
 
 Duas armadilhas conhecidas:
 

@@ -240,6 +240,7 @@ export default async function HojePage() {
     modulosConcluidos: progressoR.error ? null : (progressoR.data ?? []).filter((p) => p.concluido_em).length,
     registrouNoSprint: diarioR.error ? null : (diarioR.count ?? 0),
     registrouHoras: minhasHorasR.error ? null : (minhasHorasR.count ?? 0),
+    duasEtapas: comCargo ? Boolean(user.factors?.some((f) => f.status === "verified")) : undefined,
   })
 
   const numeros = [
