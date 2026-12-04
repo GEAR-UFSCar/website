@@ -235,6 +235,45 @@ export function csvDeHoras(registros: RegistroHora[]): string {
   return linhas.join("\r\n")
 }
 
+/**
+ * Texto para colar no relatório da atividade de extensão (ProExWeb). Diferente
+ * da aba ProEx em Métricas, que estima a carga pela média semanal digitada,
+ * aqui o número é o registrado: chamada, lançamento e registro aprovado.
+ */
+export function textoDoRelatorio(e: {
+  rel: Relatorio
+  membros: number
+  encontros: number
+  frente?: string | null
+}): string {
+  const { rel } = e
+  const data = (d: string) => d.split("-").reverse().join("/")
+  const pct = (h: number) => (rel.total > 0 ? ` (${Math.round((h / rel.total) * 100)}%)` : "")
+  const media = rel.pessoas.length ? formatarHoras(rel.total / rel.pessoas.length) : "0h"
+  return [
+    `GEAR: Grupo de Extensão em Automação e Robótica · Relatório de horas · ${data(rel.de)} a ${data(rel.ate)}` +
+      (e.frente ? ` · Trilha ${e.frente}` : ""),
+    "",
+    "PARTICIPAÇÃO",
+    `Membros com horas registradas: ${rel.pessoas.length} de ${e.membros}`,
+    `Carga horária total registrada: ${formatarHoras(rel.total)}`,
+    `Carga horária média por participante: ${media}`,
+    `Encontros com chamada (reuniões e eventos): ${e.encontros}`,
+    "",
+    "CARGA HORÁRIA POR TIPO DE ATIVIDADE",
+    ...(rel.porCategoria.length ? rel.porCategoria.map((c) => `${c.categoria}: ${formatarHoras(c.total)}${pct(c.total)}`) : ["nenhuma no período"]),
+    ...(e.frente
+      ? []
+      : ["", "CARGA HORÁRIA POR TRILHA", ...rel.porFrente.map((f) => `${f.frente}: ${formatarHoras(f.total)} · ${f.pessoas} participante(s)`)]),
+    "",
+    "CARGA HORÁRIA POR MÊS",
+    ...rel.porMes.map((m) => `${nomeDoMes(m.mes)}: ${formatarHoras(m.total)}`),
+    "",
+    "Fonte: área de membros do GEAR. Somam a chamada de reuniões e eventos, os lançamentos da gestão e as horas",
+    "registradas pelos membros e aprovadas por quem tem cargo. Horas pendentes de aprovação não entram.",
+  ].join("\n")
+}
+
 /** "YYYY-MM-DD" deslocado em `n` dias, em UTC puro (sem fuso). */
 export function maisDiasISO(chave: string, n: number): string {
   const [a, m, d] = chave.split("-").map(Number)

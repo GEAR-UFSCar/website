@@ -72,6 +72,8 @@ export default async function HorasPage() {
         total depois que alguém com cargo aprova. Reuniões e eventos entram pela chamada, não precisa registrar.
       </PageHeader>
 
+      {/* Tudo daqui até o extrato é de tela: "Gerar declaração" imprime só o extrato. */}
+      <div className="nao-imprimir">
       {semRegistroProprio ? (
         <ErroDados titulo="REGISTRO DE HORAS INDISPONÍVEL" erro={declaradasR.error!} className="mt-10 max-w-2xl">
           Falta rodar <code>supabase/048_horas_declaradas.sql</code>.
@@ -87,7 +89,7 @@ export default async function HorasPage() {
       )}
 
       {(pendentes.length > 0 || recusadas.length > 0) && (
-        <Secao titulo={`Aguardando aprovação (${formatarHoras(aguardando)})`}>
+        <Secao titulo={pendentes.length ? `Aguardando aprovação (${formatarHoras(aguardando)})` : "Recusadas"}>
           <ul className="border border-linha">
             {[...pendentes, ...recusadas].map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linha px-5 py-3 last:border-b-0">
@@ -112,6 +114,7 @@ export default async function HorasPage() {
           )}
         </Secao>
       )}
+      </div>
 
       {erro ? (
         <ErroDados titulo="HORAS INDISPONÍVEIS" erro={erro} className="mt-10 max-w-2xl">

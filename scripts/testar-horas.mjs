@@ -1,6 +1,6 @@
 // Roda com: node scripts/testar-horas.mjs
 import assert from "node:assert/strict"
-import { csvDeHoras, duracaoSugerida, formatarHoras, frequencia, linhasDeHoras, montarRelatorio, nomeDoMes, somarHoras } from "../lib/horas.ts"
+import { csvDeHoras, duracaoSugerida, formatarHoras, frequencia, linhasDeHoras, montarRelatorio, nomeDoMes, somarHoras, textoDoRelatorio } from "../lib/horas.ts"
 
 assert.equal(formatarHoras(1.5), "1h30")
 assert.equal(formatarHoras(2), "2h")
@@ -85,5 +85,19 @@ const csv = csvDeHoras([
 assert.equal(csv[0], "Data;Membro;Trilha;Categoria;Atividade;Horas;Origem")
 assert.equal(csv[1], "15/10/2026;Ana;Competição;Desenvolvimento;Desenvolvimento de Ana;2,5;Registro próprio")
 assert.equal(csv[2], '02/11/2026;Bruno;Geral;Outro;"Lab; ""teste""";1;Registro próprio')
+
+// Texto para a ProEx: números medidos, porcentagem por tipo, trilha só quando o relatório é geral.
+const texto = textoDoRelatorio({ rel, membros: 13, encontros: 1 }).split("\n")
+assert.equal(texto[0], "GEAR: Grupo de Extensão em Automação e Robótica · Relatório de horas · 01/10/2026 a 30/11/2026")
+assert.ok(texto.includes("Membros com horas registradas: 2 de 13"))
+assert.ok(texto.includes("Carga horária total registrada: 12h30"))
+assert.ok(texto.includes("Carga horária média por participante: 6h15"))
+assert.ok(texto.includes("Desenvolvimento: 4h (32%)"))
+assert.ok(texto.includes("Pesquisa: 4h30 · 1 participante(s)"))
+assert.ok(texto.includes("nov/2026: 5h30"))
+const daTrilha = textoDoRelatorio({ rel, membros: 4, encontros: 0, frente: "Competição" })
+assert.ok(daTrilha.split("\n")[0].endsWith("· Trilha Competição"))
+assert.ok(!daTrilha.includes("POR TRILHA"))
+assert.ok(textoDoRelatorio({ rel: montarRelatorio([], "2027-01-01", "2027-01-31"), membros: 13, encontros: 0 }).includes("nenhuma no período"))
 
 console.log("horas: ok")

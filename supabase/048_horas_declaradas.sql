@@ -17,7 +17,7 @@
 --   4. `horas_lancadas` ganha categoria, para o relatório separar por tipo.
 --
 -- Códigos novos: GE023 data fora da janela, GE024 recusar sem motivo,
--- GE025 registro que já foi revisado.
+-- GE025 registro que já foi revisado, GE026 mais de 16 h no mesmo dia.
 -- =============================================================================
 
 -- 1. CATEGORIAS -----------------------------------------------------------------
@@ -118,6 +118,14 @@ begin
   end if;
 
   new.atividade := btrim(new.atividade);
+
+  -- teto do dia somado, não só do registro: 12 h é o limite de UM registro,
+  -- e sem isto três registros de 12 h no mesmo dia passariam. Recusada não conta.
+  if (select coalesce(sum(h.horas), 0) from public.horas_declaradas h
+       where h.usuario_id = new.usuario_id and h.data = new.data
+         and h.status <> 'Recusada' and h.id <> new.id) + new.horas > 16 then
+    raise exception 'Com este registro o dia passa de 16 h. Confira as horas desse dia.' using errcode = 'GE026';
+  end if;
 
   -- trilha em branco herda a do perfil
   if new.frente is null then

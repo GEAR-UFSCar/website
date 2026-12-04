@@ -1369,6 +1369,13 @@ checar("data no futuro é recusada (GE023)", futuro.codigo === "GE023", futuro.e
 checar("data com mais de 90 dias é recusada (GE023)", (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 91, 1, 'Outro', 'antigo') returning 1`)).codigo === "GE023")
 checar("mais de 12 h num registro é recusado", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 13, 'Outro', 'maratona') returning 1`)).ok)
 checar("categoria fora da lista é recusada", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Festa', 'xxx') returning 1`)).ok)
+const dia = (h) => como(FORA, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 5, ${h}, 'Desenvolvimento', 'Maratona de solda') returning id`)
+const d1 = await dia(10)
+const d2 = await dia(7)
+checar("o dia somado não passa de 16 h (GE026)", passa(d1) && d2.codigo === "GE026", d2.erro)
+checar("mas completa até 16 h", passa(await dia(6)))
+checar("corrigir o próprio registro não conta ele mesmo duas vezes", passa(await como(FORA, `update public.horas_declaradas set horas = 9 where id = '${d1.rows[0]?.id}' returning 1`)))
+await db.exec(`delete from public.horas_declaradas where atividade = 'Maratona de solda'`)
 
 checar("outro membro sem cargo não vê as horas de alguém", bloqueado(await como(FORA, `select 1 from public.horas_declaradas where id = '${hId}'`)))
 checar("quem tem cargo vê as horas de todos", passa(await como(PESQ, `select 1 from public.horas_declaradas where id = '${hId}'`)))
