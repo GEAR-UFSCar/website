@@ -8,13 +8,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# GEAR — contexto do projeto
+# GEAR — site
 
-- Entidade: GEAR (Grupo de Extensão em Automação e Robótica), UFSCar Sorocaba
-- Paleta: navy #0B2138, âmbar #FF7A2F, ink #081726, slate #5A6B7A, mist #AEBAC4, fog #EDF1F4
-- Tipografia: Chakra Petch (títulos e texto, com itálico nas chamadas editoriais) + Space Mono (labels/dados técnicos) — carregadas em `app/layout.tsx`.
-- Direção estética: brutalista dark + editorial cinematográfico, baseado no template "Brutalist Void Portfolio" (Next.js + Framer Motion + Three.js)
-- Stack: Next.js, Tailwind, Supabase (auth/DB), Vercel (deploy)
-- 3 trilhas em todo o site: Competição, Pesquisa, Projetos. A 042 tinha renomeado Projetos e criado Extensão; a 045 desfez isso a pedido (25/11/2026). Não reintroduzir sem pedido.
-- Nunca usar linguagem corporativa genérica; manter tom direto e honesto até sobre limitações técnicas
-- Referência visual completa: `GEAR_identidade.html`
+Site público e área de membros do GEAR (UFSCar Sorocaba), em Next.js, Supabase e Vercel.
+
+## Onde ir
+
+| Para | Abra |
+|---|---|
+| entender um conceito ou tabela, ou saber o que uma mudança atinge | [docs/map/AGENTS.md](docs/map/AGENTS.md) |
+| escrever texto ou mexer em UI (paleta, tipografia, tom) | [docs/identidade.md](docs/identidade.md) |
+| rodar local e testes | [README.md](README.md) |
+| migração e deploy | [DEPLOY.md](DEPLOY.md), [supabase/README.md](supabase/README.md) |
+| segurança | [SECURITY.md](SECURITY.md) |
+
+## Regra que não se negocia
+
+- São 3 trilhas em todo o site: Competição, Pesquisa e Projetos. A 042 tinha renomeado Projetos e criado Extensão; a 045 desfez isso a pedido (25/11/2026). Não reintroduza sem pedido.
