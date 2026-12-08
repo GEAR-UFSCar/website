@@ -55,9 +55,9 @@ export function formatarDuracao(minutos: number | null | undefined) {
 }
 
 
-/** Áreas das competências, espelho do CHECK de modulos.area (043). */
+/** Áreas das competências, espelho do CHECK de modulos.area (043; "Programação" na 051). */
 export const AREAS_COMPETENCIA = [
-  "IA", "Visão Computacional", "Sistemas Embarcados", "Robótica Móvel", "Eletrônica", "Mecânica",
+  "Programação", "IA", "Visão Computacional", "Sistemas Embarcados", "Robótica Móvel", "Eletrônica", "Mecânica",
   "Controle", "CAD", "ROS 2", "Aprendizado por Reforço", "Drones", "Manipulação",
 ] as const
 
@@ -231,3 +231,74 @@ export function continuarEstudo<L extends Pick<Licao, "id" | "modulo_id">>(licoe
 /** Dias seguidos a partir de lições feitas e comprovações enviadas (timestamps). */
 export const diasEstudados = (instantes: (string | null | undefined)[], paraDia: (iso: string) => string) =>
   instantes.filter((d): d is string => Boolean(d)).map(paraDia)
+
+// --- 051: currículo e mapa da formação --------------------------------------------
+
+/**
+ * Link que abre o GEAR Lab (Codespaces). Quando o material de uma competência
+ * é isso, a página mostra um botão de laboratório em vez do link discreto de
+ * "material externo". Só https e só os hosts do Codespaces.
+ */
+export function eLinkDoLab(url: string | null | undefined) {
+  if (!url) return false
+  try {
+    const u = new URL(url)
+    return u.protocol === "https:" && (u.hostname === "codespaces.new" || (u.hostname === "github.com" && u.pathname.startsWith("/codespaces")))
+  } catch {
+    return false
+  }
+}
+
+export type SituacaoNoMapa = "aprovada" | "em-revisao" | "estudando" | "nova"
+
+export type ItemDoMapa = {
+  id: string
+  codigo: string
+  titulo: string
+  area: string | null
+  situacao: SituacaoNoMapa
+  /** 0–100: lições feitas (aprovada = 100). */
+  pct: number
+  /** Recomendado antes ainda não aprovado (só aviso: a trava saiu na 043). */
+  falta: string | null
+}
+
+type ModuloDoMapa = Pick<Modulo, "id" | "codigo" | "titulo" | "area" | "nivel" | "ordem" | "requisito_id">
+
+/**
+ * A formação em três colunas (Fundamental → Principal → Avançada), cada
+ * competência com a situação de quem vê, e a próxima recomendada: a primeira,
+ * na ordem da formação, que não está aprovada nem em revisão e cujo
+ * "recomendado antes" já foi aprovado. Legados (sem código) ficam de fora.
+ */
+export function mapaDaFormacao(
+  modulos: ModuloDoMapa[],
+  comprovacoes: Pick<Comprovacao, "modulo_id" | "estado">[],
+  progresso: Record<string, { feitas: number; total: number }>,
+) {
+  const estado = new Map(comprovacoes.map((c) => [c.modulo_id, c.estado]))
+  const porId = new Map(modulos.map((m) => [m.id, m]))
+  const aprovada = (id: string | null) => id != null && estado.get(id) === "Aprovada"
+
+  const itens = modulos
+    .filter((m): m is ModuloDoMapa & { codigo: string } => Boolean(m.codigo))
+    .sort((a, b) => NIVEIS_ACADEMIA.indexOf(a.nivel as NivelAcademia) - NIVEIS_ACADEMIA.indexOf(b.nivel as NivelAcademia) || a.ordem - b.ordem)
+    .map((m) => {
+      const e = estado.get(m.id)
+      const p = progresso[m.id]
+      const pct = e === "Aprovada" ? 100 : p?.total ? Math.round((p.feitas / p.total) * 100) : 0
+      const situacao: SituacaoNoMapa =
+        e === "Aprovada" ? "aprovada" : e ? "em-revisao" : (p?.feitas ?? 0) > 0 ? "estudando" : "nova"
+      const req = m.requisito_id ? porId.get(m.requisito_id) : undefined
+      return {
+        nivel: m.nivel,
+        item: { id: m.id, codigo: m.codigo, titulo: m.titulo, area: m.area, situacao, pct, falta: req && !aprovada(req.id) ? (req.codigo ?? req.titulo) : null } satisfies ItemDoMapa,
+      }
+    })
+
+  const colunas = NIVEIS_ACADEMIA.map((nivel) => ({ nivel, itens: itens.filter((i) => i.nivel === nivel).map((i) => i.item) }))
+  const proxima =
+    itens.find((i) => (i.item.situacao === "estudando" || i.item.situacao === "nova") && !i.item.falta)?.item ?? null
+  const aprovadas = itens.filter((i) => i.item.situacao === "aprovada").length
+  return { colunas, proxima, aprovadas, total: itens.length }
+}

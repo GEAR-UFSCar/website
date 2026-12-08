@@ -44,9 +44,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Regras puras (navegação, hoje, calendário, documentos, inventário, tarefas, revisão, alertas, horas)
+      - name: Regras puras (navegação, hoje, calendário, documentos, inventário, tarefas, revisão, alertas, horas, academia)
         run: |
           npm run test:nav
+          npm run test:academia
           npm run test:hoje
           npm run test:calendario
           npm run test:documentos
@@ -55,6 +56,11 @@ jobs:
           npm run test:revisao
           npm run test:alertas
           npm run test:horas
+
+      # O 051 é gerado a partir de supabase/seed/academia/*.md: conteúdo mudou e
+      # ninguém regerou o SQL = o que vai para produção não é o que foi revisado.
+      - name: Currículo da Academia em dia com o SQL gerado
+        run: npm run academia:sql -- --verificar
 
       # Aplica supabase/001…NNN num Postgres em memória e ataca o resultado com
       # os papéis reais (anon, authenticated, supabase_auth_admin). É o que pega

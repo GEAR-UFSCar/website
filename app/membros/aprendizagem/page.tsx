@@ -3,11 +3,12 @@ import Link from "next/link"
 
 import { CompetenciasLista } from "@/components/competencias-lista"
 import { ErroDados } from "@/components/erro-dados"
+import { MapaFormacao } from "@/components/mapa-formacao"
 import { ModuloForm } from "@/components/modulo-form"
 import { PageHeader } from "@/components/membros/page-header"
 import { Recolhivel } from "@/components/membros/recolhivel"
 import { temCargo } from "@/lib/administracao"
-import { COLUNAS_COMPROVACAO, COLUNAS_MODULO, continuarEstudo, diasEstudados, NIVEIS_ACADEMIA, ordenarLicoes, pontosAprovados, sequenciaDias, type Comprovacao, type Modulo } from "@/lib/academia"
+import { COLUNAS_COMPROVACAO, COLUNAS_MODULO, continuarEstudo, diasEstudados, mapaDaFormacao, NIVEIS_ACADEMIA, ordenarLicoes, pontosAprovados, sequenciaDias, type Comprovacao, type Modulo } from "@/lib/academia"
 import { diaGear, hojeISO } from "@/lib/datas"
 import { createClient } from "@/lib/supabase/server"
 import { exigirMembroAprovado } from "@/lib/supabase/sessao"
@@ -22,8 +23,9 @@ const numero = "font-mono text-3xl text-[var(--gear-amber)] tabular-nums"
 const rotulo = "mt-1 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground"
 
 /**
- * Academia por competências (043) com lições (047). Catálogo, números de quem
- * vê e "continuar de onde parou"; o resto mora na página de cada competência.
+ * Academia por competências (043) com lições (047) e o currículo do zero ao
+ * avançado (051). Números de quem vê, "continuar de onde parou", o mapa da
+ * formação e o catálogo com filtros; o resto mora na página de cada competência.
  */
 export default async function AcademiaPage() {
   const { user, perfil } = await exigirMembroAprovado()
@@ -58,13 +60,14 @@ export default async function AcademiaPage() {
   const sequencia = sequenciaDias(diasEstudados([...feitasLista.map((f) => f.feita_em), ...comprovacoes.map((c) => c.enviada_em)], diaGear), hojeISO())
   const seguir = continuarEstudo(licoes, feitasLista)
   const continuar = seguir ? { href: seguir.href, licao: seguir.licao.titulo, modulo: competencias.find((m) => m.id === seguir.moduloId)?.titulo } : null
+  const mapa = mapaDaFormacao(competencias, comprovacoes, progresso)
 
   return (
     <section className={paginaMembros}>
       <PageHeader titulo="Academia GEAR">
-        Escolha uma competência, siga as lições e comprove com uma evidência. Pontos só contam quando uma pessoa
-        revisora (formação Principal ou Avançada) aprova, e são eles que embasam a Avaliação Técnica antes da
-        escolha de trilha.
+        Do zero ao avançado: siga o mapa, estude as lições e comprove cada competência com uma evidência. Pontos
+        só contam quando uma pessoa revisora (formação Principal ou Avançada) aprova, e são eles que embasam a
+        Avaliação Técnica antes da escolha de trilha.
       </PageHeader>
 
       {modulos.error ? (
@@ -101,12 +104,15 @@ export default async function AcademiaPage() {
             </Link>
           )}
 
+          <MapaFormacao mapa={mapa} mostrarProxima={!continuar} />
+
           {temCargo(perfil?.cargo) && (
             <Recolhivel rotulo="Nova competência" aberto={competencias.length === 0} className="mt-8">
               <ModuloForm guias={guias.data ?? []} competencias={competencias} />
             </Recolhivel>
           )}
 
+          <h2 className="mt-12 font-sans text-xl">Catálogo</h2>
           <CompetenciasLista competencias={competencias} minhas={comprovacoes} progresso={progresso} />
         </>
       )}
