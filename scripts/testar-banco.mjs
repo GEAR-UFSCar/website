@@ -1145,12 +1145,12 @@ secao("043. LEGADO — concluído antigo vira Aprovada, kits entram uma vez só"
 
 secao("043. COMPETÊNCIAS — código e critério de aceite obrigatórios")
 
-const semCriterio = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo) values ('Fundamental', 'Gravar firmware', 'EMB-01') returning 1`)
+const semCriterio = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo) values ('Fundamental', 'Gravar firmware', 'TST-01') returning 1`)
 checar("competência sem critério de aceite é recusada", !semCriterio.ok && semCriterio.codigo === "GE016", semCriterio.ok ? "CRIOU" : semCriterio.erro)
-const comp = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, pontos, criterio_aceite) values ('Fundamental', 'Gravar firmware no ESP32', ' emb-01 ', 'Sistemas Embarcados', 10, 'LED piscando a 1 Hz, vídeo no link') returning id, codigo, ordem`)
-checar("cargo cria competência; código normalizado e ordem automática", passa(comp) && comp.rows[0].codigo === "EMB-01" && comp.rows[0].ordem > 3, comp.erro ?? JSON.stringify(comp.rows))
+const comp = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, pontos, criterio_aceite) values ('Fundamental', 'Gravar firmware no ESP32', ' tst-01 ', 'Sistemas Embarcados', 10, 'LED piscando a 1 Hz, vídeo no link') returning id, codigo, ordem`)
+checar("cargo cria competência; código normalizado e ordem automática", passa(comp) && comp.rows[0].codigo === "TST-01" && comp.rows[0].ordem > 3, comp.erro ?? JSON.stringify(comp.rows))
 const C1 = comp.rows[0]?.id
-checar("código é único", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Principal', 'x', 'EMB-01', 'y') returning 1`)).ok)
+checar("código é único", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Principal', 'x', 'TST-01', 'y') returning 1`)).ok)
 checar("membro sem cargo não cria competência", bloqueado(await como(MEMBRO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Fundamental', 'x', 'XX-01', 'y') returning 1`)), "CRIOU")
 checar("critério não volta a ficar vazio", (await como(CARGO, `update public.modulos set criterio_aceite = ' ' where id = '${C1}' returning 1`)).codigo === "GE016")
 
@@ -1509,6 +1509,43 @@ checar("e lê as atas", passa(await comoNivel(P, "aal2", `select 1 from public.a
 checar("o fator de uma pessoa não afeta outra", (await comoNivel(MEMBRO, "aal1", `select public.e_membro() as m`)).rows[0]?.m === true)
 checar("anônimo não chama segundo_fator_ok()", !(await anon(`select public.segundo_fator_ok()`)).ok)
 await db.exec(`delete from auth.mfa_factors`)
+
+// --- 051: currículo da Academia ---------------------------------------------------
+secao("051. CURRÍCULO — carga inicial idempotente, sem apagar progresso nem correções")
+
+{
+  const n = (await db.query(`
+    select count(*) filter (where nivel = 'Fundamental')::int as f, count(*) filter (where nivel = 'Principal')::int as p,
+           count(*) filter (where nivel = 'Avançada')::int as a,
+           (select count(*)::int from public.licoes l join public.modulos m on m.id = l.modulo_id where m.codigo ~ '^(PRG|ELE|EMB|MOV|ROS|CTL|VIS|MEC|CAD|IA|DRN|RL|MAN)-') as licoes
+    from public.modulos where codigo ~ '^(PRG|ELE|EMB|MOV|ROS|CTL|VIS|MEC|CAD|IA|DRN|RL|MAN)-'`)).rows[0]
+  checar("as três camadas da formação têm competências e lições", n.f > 0 && n.p > 0 && n.a > 0 && n.licoes > n.f + n.p + n.a, JSON.stringify(n))
+  const semLicao = (await db.query(`select codigo from public.modulos m where codigo ~ '^(PRG|ROS|RL)-' and not exists (select 1 from public.licoes l where l.modulo_id = m.id)`)).rows
+  checar("toda competência do currículo nasce com lições", semLicao.length === 0, JSON.stringify(semLicao))
+  const req = (await db.query(`select r.codigo from public.modulos m join public.modulos r on r.id = m.requisito_id where m.codigo = 'ROS-01'`)).rows[0]
+  checar("recomendado antes ligado pelo código (ROS-01 ← PRG-02)", req?.codigo === "PRG-02", JSON.stringify(req))
+  const quiz = (await db.query(`select questoes from public.licoes l join public.modulos m on m.id = l.modulo_id where m.codigo = 'PRG-01' and l.tipo = 'quiz'`)).rows[0]
+  checar("quiz entra como jsonb com pergunta, opções e a certa", Array.isArray(quiz?.questoes) && quiz.questoes[0]?.opcoes?.length >= 2 && Number.isInteger(quiz.questoes[0]?.correta), JSON.stringify(quiz).slice(0, 120))
+
+  const prg = (await db.query(`select id from public.modulos where codigo = 'PRG-01'`)).rows[0].id
+  const l1 = (await db.query(`select id from public.licoes where modulo_id = '${prg}' order by ordem limit 1`)).rows[0].id
+  checar("membro marca uma lição do currículo", passa(await como(MEMBRO, `insert into public.licoes_feitas (licao_id) values ('${l1}') returning 1`)))
+  await tenta(`update public.licoes set corpo = 'corrigido pelo site' where id = '${l1}'`)
+  await tenta(`update public.modulos set pontos = 999, requisito_id = null where codigo = 'ROS-01'`)
+  const antes = (await db.query(`select count(*)::int as n from public.licoes`)).rows[0].n
+  let erro = ""
+  try { await db.exec(readFileSync(path.join(DIR, arquivos.find((f) => f.startsWith("051"))), "utf8")) } catch (e) { erro = String(e.message).split("\n")[0] }
+  checar("a 051 roda de novo sem erro", erro === "", erro)
+  checar("reaplicar não duplica lições", (await db.query(`select count(*)::int as n from public.licoes`)).rows[0].n === antes)
+  checar("reaplicar não apaga lição feita", (await db.query(`select 1 from public.licoes_feitas where licao_id = '${l1}' and usuario_id = '${MEMBRO}'`)).rows.length === 1)
+  checar("reaplicar não desfaz correção feita pelo site", (await db.query(`select corpo from public.licoes where id = '${l1}'`)).rows[0].corpo === "corrigido pelo site")
+  const ros = (await db.query(`select pontos, requisito_id from public.modulos where codigo = 'ROS-01'`)).rows[0]
+  checar("reaplicar não muda pontos escolhidos pela diretoria", ros.pontos === 999, JSON.stringify(ros))
+  checar("…mas preenche o recomendado antes que ficou vazio", ros.requisito_id !== null)
+
+  checar("área Programação é aceita", passa(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, criterio_aceite) values ('Fundamental', 'Bash avançado', 'TST-02', 'Programação', 'script no repo') returning 1`)))
+  checar("área inventada continua recusada", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, criterio_aceite) values ('Fundamental', 'x', 'TST-03', 'Culinária', 'y') returning 1`)).ok)
+}
 
 // --- placar ------------------------------------------------------------------
 await db.close()

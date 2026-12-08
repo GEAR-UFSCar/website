@@ -25,7 +25,8 @@
     "test:tarefas": "node --no-warnings --experimental-strip-types scripts/testar-tarefas.mjs",
     "test:inventario": "node --no-warnings --experimental-strip-types scripts/testar-inventario.mjs",
     "inventario:sql": "node --no-warnings --experimental-strip-types scripts/gerar-sql-inventario.mjs",
-    "catalogo:sql": "node --no-warnings --experimental-strip-types scripts/gerar-sql-catalogo.mjs"
+    "catalogo:sql": "node --no-warnings --experimental-strip-types scripts/gerar-sql-catalogo.mjs",
+    "academia:sql": "node --no-warnings --experimental-strip-types scripts/gerar-sql-academia.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
