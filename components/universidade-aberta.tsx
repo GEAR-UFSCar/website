@@ -38,7 +38,7 @@ const FOTOS = [
     evento: UNIVERSIDADE_ABERTA,
     largura: 1600,
     altura: 1200, // horizontal, abertura
-    alt: "Laboratório de informática com estudantes em computadores durante a Universidade Aberta UFSCar",
+    alt: "Equipe do GEAR reunida durante a Universidade Aberta UFSCar 2026",
   },
   {
     arquivo: "foto-05.jpg",
@@ -66,7 +66,7 @@ const FOTOS = [
     evento: UNIVERSIDADE_ABERTA,
     largura: 1600,
     altura: 900, // horizontal, destaque do meio
-    alt: "Equipe do GEAR reunida durante a Universidade Aberta UFSCar 2026",
+    alt: "Laboratório de informática com estudantes em computadores durante a Universidade Aberta UFSCar",
   },
   {
     arquivo: "foto-04.jpg",

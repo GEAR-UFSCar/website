@@ -4,4 +4,4 @@
 - [Assinatura de calendário](assinatura-calendario.md) - tabelas calendario_assinaturas (verified 2026-12-05 @ eb7ab27)
 - [Aviso (mural)](aviso.md) - tabelas avisos (verified 2026-12-05 @ eb7ab27)
 - [Evento](evento.md) - tabelas eventos, eventos_presencas (verified 2026-12-05 @ eb7ab27)
-- [Horas de extensão](horas.md) - tabelas eventos_chamada, horas_lancadas (verified 2026-12-05 @ eb7ab27)
+- [Horas de extensão](horas.md) - tabelas eventos_chamada, horas_lancadas, horas_declaradas (verified 2026-12-19 @ 6c54d98)

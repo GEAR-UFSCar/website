@@ -14,9 +14,9 @@ export const SITE_URL =
 
 /** Imagem padrão de compartilhamento: a foto posada da equipe. */
 export const OG_IMAGE = {
-  url: "/fotos/universidade-aberta/foto-06.jpg",
+  url: "/fotos/universidade-aberta/foto-01.jpg",
   width: 1600,
-  height: 900, // dimensões medidas no arquivo
+  height: 1200, // dimensões medidas no arquivo
   alt: "Equipe do GEAR reunida durante a Universidade Aberta UFSCar 2026",
 }
 

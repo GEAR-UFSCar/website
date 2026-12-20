@@ -34,7 +34,7 @@ export function Sobre() {
       {/* 01, Missão */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Por que existimos</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Por que existimos</h2>
         </Surge>
 
         {/*
@@ -64,7 +64,7 @@ export function Sobre() {
           <div className="relative aspect-[4/3] w-full overflow-hidden border border-linha">
             <Image
               src="/fotos/universidade-aberta/foto-01.jpg"
-              alt="Estudantes em computadores durante a Universidade Aberta na UFSCar Sorocaba"
+              alt="Equipe do GEAR reunida durante a Universidade Aberta na UFSCar Sorocaba"
               fill
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="object-cover"
@@ -80,7 +80,7 @@ export function Sobre() {
       {/* 02, Formação */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">A jornada completa</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">A jornada completa</h2>
           <p className="mt-6 max-w-2xl font-sans text-sm md:text-base font-light leading-relaxed text-muted-foreground">
             Ninguém entra direto numa frente. Todo mundo passa pelas mesmas seis etapas, na mesma
             ordem.
@@ -120,7 +120,7 @@ export function Sobre() {
       {/* 05, Vínculo institucional */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Onde isso está registrado</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Onde isso está registrado</h2>
         </Surge>
 
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">

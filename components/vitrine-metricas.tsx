@@ -64,7 +64,7 @@ export async function VitrineMetricas() {
   return (
     <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
       <Surge className="mb-12">
-        <h2 className="font-sans text-3xl md:text-5xl font-light italic">Números do semestre</h2>
+        <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Números do semestre</h2>
         <p className="mt-6 max-w-[62ch] font-sans text-base font-light leading-relaxed text-muted-foreground">
           Período {String(linha.periodo)}, em andamento. São os números que a entidade fecha
           internamente, publicados aqui como estão, sem arredondar para cima.

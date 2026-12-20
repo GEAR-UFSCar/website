@@ -50,7 +50,7 @@ export function Parceiros() {
       {/* 01, Proposta de valor */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Proposta de valor</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Proposta de valor</h2>
         </Surge>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -71,7 +71,7 @@ export function Parceiros() {
       {/* 03, Parceiros, quem já apoia vem antes de como apoiar */}
       <section className="relative overflow-hidden py-24 md:py-32">
         <Surge className="px-8 md:px-12 mb-16 mx-auto max-w-6xl">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Quem já está junto</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Quem já está junto</h2>
         </Surge>
 
         {parceiros.length >= MIN_PARCEIROS_FAIXA ? (
@@ -116,7 +116,7 @@ export function Parceiros() {
       {/* 04, Níveis de patrocínio */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Níveis de patrocínio</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Níveis de patrocínio</h2>
         </Surge>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -178,7 +178,7 @@ export function Parceiros() {
       {/* Como o apoio funciona, com transparência (Plano de Patrocínio e Política de Parcerias) */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Como o apoio funciona</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Como o apoio funciona</h2>
         </Surge>
 
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2">
@@ -217,7 +217,7 @@ export function Parceiros() {
       {/* Contato */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="mb-16">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Falar com a gente</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Falar com a gente</h2>
         </Surge>
 
         <Surge delay={0.1} className="max-w-3xl">

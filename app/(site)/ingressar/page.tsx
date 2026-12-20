@@ -122,7 +122,7 @@ export default async function IngressarPage() {
 
       <section className="mt-20">
         <div className="border-t border-linha pt-8">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Seis etapas</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Seis etapas</h2>
           <p className="mt-5 max-w-[62ch] font-sans text-base font-light leading-relaxed text-muted-foreground">
             Todo mundo passa pelas mesmas etapas, na mesma ordem. A escolha da frente é a última,
             não a primeira.
@@ -151,7 +151,7 @@ export default async function IngressarPage() {
       {/* Respostas que já estão nos documentos do grupo (Edital, Manual do Membro, Kit de Boas-Vindas) */}
       <section className="mt-20">
         <div className="border-t border-linha pt-8">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">O que você precisa saber</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">O que você precisa saber</h2>
         </div>
         <dl className="mt-8">
           {PERGUNTAS.map((p) => (
@@ -185,7 +185,7 @@ export default async function IngressarPage() {
           </Link>
         ) : (
           <>
-            <h2 className="mb-6 font-sans text-3xl md:text-5xl font-light italic">Avisamos quando abrir</h2>
+            <h2 className="mb-6 font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Avisamos quando abrir</h2>
             <ListaDeEspera />
           </>
         )}

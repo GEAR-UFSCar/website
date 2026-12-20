@@ -58,7 +58,7 @@ export function Frentes() {
       {/* As três frentes */}
       <section id="frentes" className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32 scroll-mt-24">
         <Surge className="mb-12">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Onde você entra</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Onde você entra</h2>
           <p className="mt-5 max-w-[62ch] font-sans text-base md:text-lg font-light leading-relaxed text-muted-foreground">
             Toda pessoa passa pela mesma formação e só então escolhe uma frente, com repertório para
             comparar as três.
@@ -97,7 +97,7 @@ export function Frentes() {
 
         {/* Áreas de apoio, pares das frentes técnicas, não subordinadas */}
         <Surge className="mt-20 border-t border-linha pt-10">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Fora da bancada</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Fora da bancada</h2>
           <p className="mt-5 max-w-[62ch] font-sans text-base md:text-lg font-light leading-relaxed text-muted-foreground">
             Robô em pista também depende de gente que cuida de pessoas, documentos, equipamento e
             divulgação. A Presidência coordena as três frentes e a formação, o Marketing leva o
