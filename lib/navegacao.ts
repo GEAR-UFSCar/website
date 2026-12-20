@@ -135,6 +135,7 @@ export function destinosDaPaleta(comCargo: boolean): Destino[] {
      * parâmetro o atalho chegaria a uma tela sem formulário à vista.
      */
     { rotulo: "Nova meta", detalhe: "Ação", href: "/membros/metas?nova=1" },
+    { rotulo: "Registrar horas", detalhe: "Ação", href: "/membros/horas" },
     { rotulo: "Registrar gasto", detalhe: "Ação", href: "/membros/gastos" },
     { rotulo: "Registrar uma resposta", detalhe: "Ação", href: "/membros/conhecimento" },
     { rotulo: "Assumir uma pauta", detalhe: "Ação", href: "/membros/pautas" },
@@ -150,6 +151,7 @@ export function destinosDaPaleta(comCargo: boolean): Destino[] {
       : []),
     { rotulo: "Buscar pessoa", detalhe: "Ação", href: "/membros/diretorio?busca=1" },
     { rotulo: "Editar perfil", detalhe: "Conta", href: "/membros/completar-perfil" },
+    { rotulo: "Verificação em duas etapas", detalhe: "Conta", href: "/membros/seguranca" },
   ]
 }
 
@@ -211,6 +213,7 @@ const TITULOS: Record<string, string> = {
   "/membros/novidades": "Novidades",
   "/membros/horas": "Minhas horas",
   "/membros/administracao/horas": "Horas e presença",
+  "/membros/administracao/horas/relatorio": "Relatório de horas",
   "/membros/administracao/selecao": "Processo seletivo",
   "/membros/administracao/caixa": "Caixa",
   "/membros/administracao/atividade": "Atividade",
@@ -220,6 +223,7 @@ const TITULOS: Record<string, string> = {
   "/membros/administracao/cargos": "Cargos e aprovação",
   "/membros/administracao/patrimonio": "Patrimônio",
   "/membros/completar-perfil": "Completar perfil",
+  "/membros/seguranca": "Segurança da conta",
   "/membros/aguardando": "Aguardando aprovação",
 }
 

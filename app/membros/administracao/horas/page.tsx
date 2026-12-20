@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 
 import { ChamadaForm, LancamentoForm, type EventoChamada } from "@/components/horas-gestao"
+import { AprovarHoras, type HoraPendente } from "@/components/horas-membro"
 import { ErroDados } from "@/components/erro-dados"
 import { PageHeader } from "@/components/membros/page-header"
 import { Recolhivel } from "@/components/membros/recolhivel"
@@ -10,7 +12,7 @@ import { agoraISO, dataDoDia, diaGear, diasAtrasISO, hojeISO } from "@/lib/datas
 import { ALERTA_PERCENTUAL, ALERTA_SEGUIDAS, duracaoSugerida, formatarHoras, frequencia, type Sessao } from "@/lib/horas"
 import { createClient } from "@/lib/supabase/server"
 import { exigirUsuario } from "@/lib/supabase/sessao"
-import { paginaMembros } from "@/lib/ui"
+import { botaoSecundario, paginaMembros } from "@/lib/ui"
 
 export const metadata: Metadata = {
   title: "Horas e presença | GEAR",
@@ -22,7 +24,7 @@ export default async function HorasGestaoPage() {
   const supabase = await createClient()
   const desde = diasAtrasISO(120)
 
-  const [eventosR, pessoasR, chamadasR, lancadasR, recentesChamadaR, recentesLancR, sessoesR, avisosR] = await Promise.all([
+  const [eventosR, pessoasR, chamadasR, lancadasR, recentesChamadaR, recentesLancR, sessoesR, avisosR, aprovadasR, pendentesR] = await Promise.all([
     // os recorrentes entram mesmo antigos: a reunião semanal começou há meses e continua valendo
     supabase
       .from("eventos")
@@ -50,7 +52,29 @@ export default async function HorasGestaoPage() {
       .select("evento_id, dia, usuario_id, atividade, evento:eventos(frente_vinculada)")
       .gte("dia", desde.slice(0, 10)),
     supabase.from("eventos_presencas").select("evento_id, dia, usuario_id").eq("resposta", "nao").gte("dia", desde.slice(0, 10)),
+    // 048: registro próprio aprovado soma no total; pendente de outra pessoa vai para a fila
+    supabase.from("horas_declaradas").select("usuario_id, horas").eq("status", "Aprovada"),
+    supabase
+      .from("horas_declaradas")
+      .select("id, data, horas, categoria, atividade, frente, usuario_id, pessoa:perfis!horas_declaradas_usuario_id_fkey(nome_completo), tarefa:sprint_tarefas(titulo)")
+      .eq("status", "Pendente")
+      .neq("usuario_id", user.id)
+      .order("data"),
   ])
+  type PendenteBruto = Omit<HoraPendente, "nome" | "tarefa"> & {
+    pessoa: { nome_completo: string | null } | null
+    tarefa: { titulo: string } | null
+  }
+  const pendentes: HoraPendente[] = ((pendentesR.data ?? []) as unknown as PendenteBruto[]).map((p) => ({
+    id: p.id,
+    data: p.data,
+    horas: Number(p.horas),
+    categoria: p.categoria,
+    atividade: p.atividade,
+    frente: p.frente,
+    nome: p.pessoa?.nome_completo ?? "ex-membro",
+    tarefa: p.tarefa?.titulo ?? null,
+  }))
   type Recente = { id: string; tabela: "eventos_chamada" | "horas_lancadas"; dia: string; horas: number; texto: string; nome: string }
   const recentes: Recente[] = [
     ...((recentesChamadaR.data ?? []) as unknown as { id: string; dia: string; horas: number; atividade: string; pessoa: { nome_completo: string | null } | null }[]).map(
@@ -90,16 +114,20 @@ export default async function HorasGestaoPage() {
     .sort((a, b) => Number(b.f.alerta) - Number(a.f.alerta) || b.f.faltas / b.f.esperadas - a.f.faltas / a.f.esperadas)
 
   const totais = new Map<string, number>()
-  for (const r of [...(chamadasR.data ?? []), ...(lancadasR.data ?? [])]) {
+  for (const r of [...(chamadasR.data ?? []), ...(lancadasR.data ?? []), ...(aprovadasR.data ?? [])]) {
     totais.set(r.usuario_id, (totais.get(r.usuario_id) ?? 0) + Number(r.horas))
   }
 
   return (
     <section className={paginaMembros}>
       <PageHeader titulo="Horas e presença">
-        Faça a chamada das reuniões e eventos e lance horas fora deles. Cada membro vê as próprias horas e gera a
-        declaração em Projetos › Horas.
+        Faça a chamada das reuniões e eventos, aprove as horas que cada membro registrou e tire o relatório do
+        período. Cada membro vê as próprias horas e gera a declaração em Minhas horas.
       </PageHeader>
+
+      <Link href="/membros/administracao/horas/relatorio" data-cursor-hover className={`mt-8 inline-block ${botaoSecundario}`}>
+        Relatório de horas
+      </Link>
 
       {erro ? (
         <ErroDados titulo="HORAS INDISPONÍVEIS" erro={erro} className="mt-10 max-w-2xl">
@@ -108,6 +136,19 @@ export default async function HorasGestaoPage() {
         </ErroDados>
       ) : (
         <>
+          <Secao titulo={`Para aprovar (${pendentes.length})`}>
+            {pendentesR.error ? (
+              <p className="font-sans text-sm font-light text-muted-foreground">
+                Falta rodar <code>supabase/048_horas_declaradas.sql</code>.
+              </p>
+            ) : (
+              <AprovarHoras pendentes={pendentes} />
+            )}
+            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+              As suas horas não aparecem aqui: outra pessoa com cargo aprova.
+            </p>
+          </Secao>
+
           <Secao titulo="Chamada">
             <ChamadaForm eventos={eventos} pessoas={outros} />
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">

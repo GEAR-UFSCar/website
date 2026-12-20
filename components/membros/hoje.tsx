@@ -229,10 +229,13 @@ export function BlocoPendencias({
   bloqueados,
   registros,
   compras,
+  horas,
 }: {
   aprovacoes: number | null
   bloqueados: number | null
   registros?: number | null
+  /** Horas registradas por outras pessoas esperando aprovação (048). */
+  horas?: number | null
   /** undefined: quem vê não decide compras, a linha não aparece. */
   compras?: number | null
 }) {
@@ -255,6 +258,14 @@ export function BlocoPendencias({
               Registros esperando aprovação
             </Link>
             <Pilula tom={registros ? "alerta" : "neutro"}>{registros ?? "?"}</Pilula>
+          </li>
+        )}
+        {horas !== undefined && (
+          <li className={linha}>
+            <Link href="/membros/administracao/horas" className="flex-1 font-sans text-base hover:text-[var(--gear-amber)]">
+              Horas esperando aprovação
+            </Link>
+            <Pilula tom={horas ? "alerta" : "neutro"}>{horas ?? "?"}</Pilula>
           </li>
         )}
         {compras !== undefined && (

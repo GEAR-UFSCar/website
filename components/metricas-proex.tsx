@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 
 import { Aviso } from "@/components/aviso"
 import { inteiro, type MetricaPeriodo } from "@/lib/metricas"
@@ -70,6 +71,15 @@ export function MetricasProex({ metrica }: { metrica: MetricaPeriodo }) {
         Isto ajuda a preencher o formulário oficial da ProExWeb, não é o formulário em si. Nada
         enviado aqui chega à Pró-Reitoria.
       </Aviso>
+
+      <p className="nao-imprimir mt-4 max-w-3xl font-sans text-sm font-light text-muted-foreground">
+        A carga horária abaixo é estimada pela média semanal. A carga medida (chamada, lançamentos e horas aprovadas) está
+        em{" "}
+        <Link href="/membros/administracao/horas/relatorio" className="text-[var(--gear-amber)] underline">
+          Gestão › Horas › Relatório
+        </Link>
+        , com texto pronto para colar. Use a medida quando ela existir.
+      </p>
 
       <div className="mt-8 flex flex-wrap gap-3 nao-imprimir">
         <button

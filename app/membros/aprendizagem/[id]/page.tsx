@@ -15,6 +15,7 @@ import {
   COLUNAS_COMPROVACAO,
   COLUNAS_LICAO,
   COLUNAS_MODULO,
+  eLinkDoLab,
   embedDoVideo,
   formatarDuracao,
   ordenarLicoes,
@@ -93,6 +94,8 @@ export default async function CompetenciaPage({
   const porLicao = new Map(ids.map((lid) => [lid, turma.filter((t) => t.licao_id === lid).length]))
   const comecaram = new Set(turma.map((t) => t.usuario_id)).size
   const estados = (comprovR?.data ?? []).map((c) => c.estado)
+  // 051: material que é o GEAR Lab vira botão de laboratório, não link discreto
+  const lab = eLinkDoLab(m.conteudo_url) ? m.conteudo_url : null
 
   return (
     <section className={paginaMembros}>
@@ -119,6 +122,24 @@ export default async function CompetenciaPage({
             <div className="h-1 bg-[var(--gear-amber)]" style={{ width: `${pct}%` }} />
           </div>
           <p className={`${rotulo} mt-2`}>{feitasAqui} de {licoes.length} lições · {pct}%</p>
+        </div>
+      )}
+
+      {lab && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border border-[var(--gear-amber)] bg-[var(--gear-navy)] p-4">
+          <p className="max-w-[60ch] font-sans text-sm font-light">
+            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--gear-amber)]">Laboratório · </span>
+            ROS 2 e Gazebo no navegador, de graça pelo GitHub Codespaces. Para ter correção automática dos
+            exercícios, crie antes o seu repositório a partir do template (lição 1).
+          </p>
+          <a
+            href={lab}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center bg-[var(--gear-amber)] px-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--gear-ink)] transition-opacity hover:opacity-90"
+          >
+            Abrir no GEAR Lab ↗
+          </a>
         </div>
       )}
 
@@ -155,7 +176,7 @@ export default async function CompetenciaPage({
                 Guia: {guia.titulo} →
               </Link>
             )}
-            {m.conteudo_url && (
+            {m.conteudo_url && !lab && (
               <a href={m.conteudo_url} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-[var(--gear-amber)] underline underline-offset-4">
                 Material externo ↗
               </a>

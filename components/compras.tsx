@@ -96,6 +96,10 @@ export function GastoForm({ limite }: { limite: number }) {
         <div className="md:col-span-2">
           <label htmlFor="g-link" className={rotuloBase}>Comprovante: link</label>
           <input id="g-link" type="url" pattern="https?://.+" maxLength={2000} placeholder="https://… (nota, recibo)" value={c.comprovante_url} onChange={set("comprovante_url")} className={campoBase} />
+          {/* todo membro lê os comprovantes (prestação de contas, 044) */}
+          <p className="mt-1 font-mono text-[10px] leading-snug text-muted-foreground">
+            Todo membro vê o comprovante. Se a nota tiver seu CPF, cubra antes de enviar.
+          </p>
         </div>
         <div>
           <label htmlFor="g-arquivo" className={rotuloBase}>…ou arquivo</label>

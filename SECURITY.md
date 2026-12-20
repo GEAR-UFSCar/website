@@ -47,6 +47,11 @@ mudar.
   tabela por baixo continua fechada ao visitante (`npm run test:rls` e
   `npm run test:banco` conferem). Todo campo novo nessas views é decisão de
   publicação, não hábito.
+  **Só leitura:** view comum roda como o dono e passa por cima da RLS, então
+  qualquer view em `public` tem de ficar só com SELECT para os papéis da API.
+  Até a 049 isso não valia, e as views da vitrine aceitavam escrita de
+  anônimo (corrigido em 04/12/2026, sem sinal de uso). `test:banco` falha se
+  uma view nova aceitar escrita; `test:rls` sonda produção sem alterar nada.
 - **Três funções `SECURITY DEFINER` chamáveis sem login**:
   `feed_do_calendario(uuid)`, `calendario_token_valido(uuid)` e
   `documento_e_publico(text)`. Cada uma exige um segredo (token de assinatura
@@ -67,6 +72,14 @@ mudar.
   O gatilho do banco é a barreira; a mensagem útil é a da tela, que confere
   antes. Trocar o e-mail depois de criada a conta não passa pelo gatilho — a
   barreira real é a aprovação da diretoria.
+
+## Verificação em duas etapas
+
+Opcional para todos, recomendada a quem tem cargo (a tela Hoje lembra). Ativa
+em `/membros/seguranca`, com qualquer app TOTP. Quem ativou só é membro, cargo
+ou diretoria no banco numa sessão que passou pelo código (`aal2`, migração
+050); o proxy manda a sessão de senha para `/entrar/codigo`. Celular perdido:
+a Presidência remove o fator em Supabase › Authentication › Users.
 
 ## Para quem mantém o site
 

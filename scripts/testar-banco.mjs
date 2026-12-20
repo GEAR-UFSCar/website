@@ -87,6 +87,16 @@ const PREAMBULO = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- 050: o JWT (de onde sai o nível da sessão, aal1/aal2) e os fatores de MFA
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
+  create table auth.mfa_factors (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null,
+    factor_type text not null default 'totp',
+    status text not null default 'unverified'
+  );
 
   create table storage.buckets (
     id text primary key, name text, public boolean default false,
@@ -139,7 +149,7 @@ checar(
 )
 
 // Reexecutar é prometido nos cabeçalhos; para as três mais recentes, é testado.
-for (const prefixo of ["027", "028", "029", "038", "047"]) {
+for (const prefixo of ["027", "028", "029", "038", "047", "048", "049", "050"]) {
   const arquivo = arquivos.find((f) => f.startsWith(prefixo))
   if (!arquivo || sem.has(prefixo)) continue
   let erro = ""
@@ -1135,12 +1145,12 @@ secao("043. LEGADO — concluído antigo vira Aprovada, kits entram uma vez só"
 
 secao("043. COMPETÊNCIAS — código e critério de aceite obrigatórios")
 
-const semCriterio = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo) values ('Fundamental', 'Gravar firmware', 'EMB-01') returning 1`)
+const semCriterio = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo) values ('Fundamental', 'Gravar firmware', 'TST-01') returning 1`)
 checar("competência sem critério de aceite é recusada", !semCriterio.ok && semCriterio.codigo === "GE016", semCriterio.ok ? "CRIOU" : semCriterio.erro)
-const comp = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, pontos, criterio_aceite) values ('Fundamental', 'Gravar firmware no ESP32', ' emb-01 ', 'Sistemas Embarcados', 10, 'LED piscando a 1 Hz, vídeo no link') returning id, codigo, ordem`)
-checar("cargo cria competência; código normalizado e ordem automática", passa(comp) && comp.rows[0].codigo === "EMB-01" && comp.rows[0].ordem > 3, comp.erro ?? JSON.stringify(comp.rows))
+const comp = await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, pontos, criterio_aceite) values ('Fundamental', 'Gravar firmware no ESP32', ' tst-01 ', 'Sistemas Embarcados', 10, 'LED piscando a 1 Hz, vídeo no link') returning id, codigo, ordem`)
+checar("cargo cria competência; código normalizado e ordem automática", passa(comp) && comp.rows[0].codigo === "TST-01" && comp.rows[0].ordem > 3, comp.erro ?? JSON.stringify(comp.rows))
 const C1 = comp.rows[0]?.id
-checar("código é único", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Principal', 'x', 'EMB-01', 'y') returning 1`)).ok)
+checar("código é único", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Principal', 'x', 'TST-01', 'y') returning 1`)).ok)
 checar("membro sem cargo não cria competência", bloqueado(await como(MEMBRO, `insert into public.modulos (nivel, titulo, codigo, criterio_aceite) values ('Fundamental', 'x', 'XX-01', 'y') returning 1`)), "CRIOU")
 checar("critério não volta a ficar vazio", (await como(CARGO, `update public.modulos set criterio_aceite = ' ' where id = '${C1}' returning 1`)).codigo === "GE016")
 
@@ -1345,6 +1355,197 @@ checar("os cinco artigos-modelo existem", (await como(MEMBRO, `select count(*)::
 let erro44 = ""
 try { await db.exec(readFileSync(path.join(DIR, arquivos.find((f) => f.startsWith("044"))), "utf8")) } catch (e) { erro44 = String(e.message).split("\n")[0] }
 checar("a 044 pode ser reexecutada (sem duplicar artigos)", erro44 === "" && (await tenta(`select count(*)::int as n from public.artigos where titulo = 'Como instalar o ROS 2'`)).rows[0]?.n === 1, erro44)
+
+// --- 048: horas declaradas pelo membro ---------------------------------------------
+secao("048. HORAS DECLARADAS — o membro registra, outra pessoa com cargo aprova")
+
+const declarar = (uid, extra = "") =>
+  como(uid, `insert into public.horas_declaradas (data, horas, categoria, atividade${extra ? ", tarefa_id" : ""})
+             values (current_date - 1, 2.5, 'Desenvolvimento', 'Montei o chassi do seguidor'${extra ? `, '${extra}'` : ""}) returning id, status, frente, usuario_id`)
+
+const h1 = await declarar(MEMBRO, pautaId)
+checar("membro aprovado registra as próprias horas, ligadas a uma tarefa", passa(h1), h1.erro)
+checar("nasce Pendente, com a trilha do perfil", h1.rows[0]?.status === "Pendente" && h1.rows[0]?.frente === "Pesquisa", JSON.stringify(h1.rows[0]))
+const hId = h1.rows[0]?.id
+
+const autoaprovada = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade, status, revisado_por)
+  values (current_date, 1, 'Gestão', 'tentando já aprovado', 'Aprovada', '${MEMBRO}') returning status, revisado_por`)
+checar("ninguém registra já aprovado: status e revisor são zerados", autoaprovada.rows[0]?.status === "Pendente" && autoaprovada.rows[0]?.revisado_por === null, JSON.stringify(autoaprovada.rows[0]))
+checar("ninguém registra hora em nome de outra pessoa", bloqueado(await como(MEMBRO, `insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${FORA}', current_date, 1, 'Outro', 'pelo colega') returning 1`)))
+checar("conta não aprovada não registra", bloqueado(await declarar(NOVO)))
+checar("anônimo não registra", bloqueado(await anon(`insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${MEMBRO}', current_date, 1, 'Outro', 'xxx') returning 1`)))
+const futuro = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date + 2, 1, 'Outro', 'amanhã') returning 1`)
+checar("data no futuro é recusada (GE023)", futuro.codigo === "GE023", futuro.erro)
+checar("data com mais de 90 dias é recusada (GE023)", (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 91, 1, 'Outro', 'antigo') returning 1`)).codigo === "GE023")
+checar("mais de 12 h num registro é recusado", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 13, 'Outro', 'maratona') returning 1`)).ok)
+checar("categoria fora da lista é recusada", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Festa', 'xxx') returning 1`)).ok)
+const dia = (h) => como(FORA, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 5, ${h}, 'Desenvolvimento', 'Maratona de solda') returning id`)
+const d1 = await dia(10)
+const d2 = await dia(7)
+checar("o dia somado não passa de 16 h (GE026)", passa(d1) && d2.codigo === "GE026", d2.erro)
+checar("mas completa até 16 h", passa(await dia(6)))
+checar("corrigir o próprio registro não conta ele mesmo duas vezes", passa(await como(FORA, `update public.horas_declaradas set horas = 9 where id = '${d1.rows[0]?.id}' returning 1`)))
+await db.exec(`delete from public.horas_declaradas where atividade = 'Maratona de solda'`)
+
+checar("outro membro sem cargo não vê as horas de alguém", bloqueado(await como(FORA, `select 1 from public.horas_declaradas where id = '${hId}'`)))
+checar("quem tem cargo vê as horas de todos", passa(await como(PESQ, `select 1 from public.horas_declaradas where id = '${hId}'`)))
+checar("dono corrige enquanto Pendente", passa(await como(MEMBRO, `update public.horas_declaradas set horas = 3 where id = '${hId}' returning 1`)))
+const virou = await como(MEMBRO, `update public.horas_declaradas set status = 'Aprovada' where id = '${hId}' returning status`)
+checar("dono não aprova editando o status", virou.rows[0]?.status === "Pendente", JSON.stringify(virou.rows))
+checar("quem tem cargo não edita a hora alheia direto", bloqueado(await como(PESQ, `update public.horas_declaradas set horas = 10 where id = '${hId}' returning 1`)))
+
+const minhaHora = (await como(PESQ, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 2, 'Gestão', 'Reunião com o orientador') returning id`)).rows[0]?.id
+const autoRev = await como(PESQ, `select public.revisar_horas(array['${minhaHora}']::uuid[], true)`)
+checar("ninguém aprova as próprias horas (GE012)", autoRev.codigo === "GE012", autoRev.erro)
+checar("membro sem cargo não aprova", (await como(FORA, `select public.revisar_horas(array['${hId}']::uuid[], true)`)).codigo === "42501")
+const semMotivo = await como(PESQ, `select public.revisar_horas(array['${hId}']::uuid[], false, '  ')`)
+checar("recusar sem motivo é recusado (GE024)", semMotivo.codigo === "GE024", semMotivo.erro)
+const outra = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Estudo e formação', 'Lição 1 da Academia') returning id`)).rows[0]?.id
+const lote = await como(PESQ, `select public.revisar_horas(array['${hId}', '${outra}']::uuid[], true) as n`)
+checar("cargo aprova em lote e a função diz quantas", lote.rows[0]?.n === 2, lote.erro ?? JSON.stringify(lote.rows))
+const rev = (await tenta(`select status, revisado_por from public.horas_declaradas where id = '${hId}'`)).rows[0]
+checar("aprovada guarda quem aprovou", rev?.status === "Aprovada" && rev?.revisado_por === PESQ, JSON.stringify(rev))
+checar("aprovar de novo não muda nada (só Pendente entra)", (await como(PESQ, `select public.revisar_horas(array['${hId}']::uuid[], false, 'mudei de ideia') as n`)).rows[0]?.n === 0)
+const congelada = await como(MEMBRO, `update public.horas_declaradas set horas = 12 where id = '${hId}' returning 1`)
+checar("aprovada não muda mais, nem pelo dono", bloqueado(congelada), JSON.stringify(congelada))
+checar("dono não apaga hora aprovada", bloqueado(await como(MEMBRO, `delete from public.horas_declaradas where id = '${hId}' returning 1`)))
+checar("Presidência apaga lançamento errado mesmo aprovado", passa(await como(P, `delete from public.horas_declaradas where id = '${outra}' returning 1`)))
+
+const recusavel = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 4, 'Outro', 'Fiquei no lab') returning id`)).rows[0]?.id
+checar("cargo recusa com motivo", (await como(P, `select public.revisar_horas(array['${recusavel}']::uuid[], false, 'Diga o que fez no lab') as n`)).rows[0]?.n === 1)
+checar("o motivo chega ao dono", (await como(MEMBRO, `select motivo from public.horas_declaradas where id = '${recusavel}'`)).rows[0]?.motivo === "Diga o que fez no lab")
+checar("dono apaga a pendente que ele mesmo registrou", passa(await como(MEMBRO, `delete from public.horas_declaradas where id = (select id from public.horas_declaradas where atividade = 'tentando já aprovado') returning 1`)))
+
+secao("048. LANÇAMENTO DA GESTÃO — ganha categoria")
+checar("lançamento sem categoria vira Extensão e divulgação", (await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao) values ('${MEMBRO}', current_date, 3, 'Oficina na escola') returning categoria`)).rows[0]?.categoria === "Extensão e divulgação")
+checar("categoria fora da lista é recusada no lançamento", !(await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao, categoria) values ('${MEMBRO}', current_date, 3, 'x', 'Festa') returning 1`)).ok)
+
+// --- 049: views públicas só leem ----------------------------------------------------
+secao("049. VIEWS PÚBLICAS — o visitante lê, não escreve")
+
+// Uma view comum roda com a permissão de quem a criou (postgres, dono das
+// tabelas), e o dono passa por cima da RLS. Se ela for atualizável, INSERT,
+// UPDATE e DELETE nela chegam à tabela de baixo sem passar por política nenhuma.
+await db.exec(`
+  insert into public.eventos (titulo, tipo, data_inicio, publico) values ('Evento público de teste', 'Reunião', now(), true);
+  insert into public.metricas_periodo (periodo, frente, status) values ('2099.1', null, 'Fechado') on conflict do nothing;
+`)
+for (const [papel, uid] of [["anon", null], ["authenticated", NOVO], ["authenticated", MEMBRO]]) {
+  const quem = uid === null ? "anônimo" : uid === NOVO ? "conta não aprovada" : "membro aprovado"
+  const ins = await comoPapel(papel, uid, `insert into public.agenda_publica (titulo, tipo, data_inicio) values ('INVADIDO', 'Reunião', now()) returning 1`)
+  checar(`${quem} não cria evento pela agenda pública`, !ins.ok, "CRIOU")
+  const upd = await comoPapel(papel, uid, `update public.agenda_publica set titulo = 'PICHADO' returning 1`)
+  checar(`${quem} não altera evento pela agenda pública`, !upd.ok, "ALTEROU")
+  const del = await comoPapel(papel, uid, `delete from public.agenda_publica returning 1`)
+  checar(`${quem} não apaga evento pela agenda pública`, !del.ok, "APAGOU")
+  checar(`${quem} não altera métricas pela vitrine`, !(await comoPapel(papel, uid, `update public.metricas_publicas set periodo = 'x' returning 1`)).ok, "ALTEROU")
+  checar(`${quem} não apaga métricas pela vitrine`, !(await comoPapel(papel, uid, `delete from public.metricas_publicas returning 1`)).ok, "APAGOU")
+  checar(`${quem} não altera documento pela vitrine`, !(await comoPapel(papel, uid, `update public.documentos_publicos set titulo = 'x' returning 1`)).ok, "ALTEROU")
+  checar(`${quem} não apaga documento pela vitrine`, !(await comoPapel(papel, uid, `delete from public.documentos_publicos returning 1`)).ok, "APAGOU")
+}
+checar("o evento público continua intacto", (await tenta(`select count(*)::int as n from public.eventos where titulo = 'Evento público de teste'`)).rows[0]?.n === 1)
+checar("e o visitante continua lendo a agenda", passa(await anon(`select titulo from public.agenda_publica where titulo = 'Evento público de teste'`)))
+checar("e lendo as métricas", (await anon(`select 1 from public.metricas_publicas`)).ok)
+
+// Nenhuma tabela ou view de public aceita escrita direta do visitante: o que o
+// público faz (lista de espera) passa por função.
+const escritaAnon = (await tenta(`
+  select string_agg(c.relname, ', ' order by c.relname) as quais
+    from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+     and (has_table_privilege('anon', c.oid, 'INSERT') or has_table_privilege('anon', c.oid, 'UPDATE')
+          or has_table_privilege('anon', c.oid, 'DELETE') or has_table_privilege('anon', c.oid, 'TRUNCATE'))
+`)).rows[0]?.quais
+checar("anon não tem INSERT/UPDATE/DELETE/TRUNCATE em nada de public", !escritaAnon, escritaAnon)
+const viewsComEscrita = (await tenta(`
+  select string_agg(c.relname, ', ') as quais from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+     and (has_table_privilege('authenticated', c.oid, 'INSERT') or has_table_privilege('authenticated', c.oid, 'UPDATE')
+          or has_table_privilege('authenticated', c.oid, 'DELETE'))
+`)).rows[0]?.quais
+checar("nenhuma view aceita escrita de quem está logado", !viewsComEscrita, viewsComEscrita)
+await db.exec(`create table public.tabela_nova_de_teste (id int); create view public.view_nova_de_teste as select 1 as x;`)
+checar("tabela criada depois já nasce sem escrita anônima", !(await tenta(`select has_table_privilege('anon', 'public.tabela_nova_de_teste', 'INSERT') as p`)).rows[0]?.p)
+// view nova de quem está logado: o Postgres não separa view de tabela no padrão;
+// quem pega é a checagem "nenhuma view aceita escrita" acima, que roda na CI
+checar("e a checagem de views pega a view nova", ((await tenta(`
+  select string_agg(c.relname, ', ') as quais from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'v' and has_table_privilege('authenticated', c.oid, 'UPDATE')`)).rows[0]?.quais ?? "").includes("view_nova_de_teste"))
+await db.exec(`drop view public.view_nova_de_teste; drop table public.tabela_nova_de_teste;`)
+const gatilhosExpostos = (await tenta(`
+  select string_agg(p.proname, ', ') as quais from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+     and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+`)).rows[0]?.quais
+checar("nenhuma função de gatilho executável pela API", !gatilhosExpostos, gatilhosExpostos)
+
+// --- 050: duas etapas ---------------------------------------------------------------
+secao("050. DUAS ETAPAS — quem ativou só entra com o código; quem não ativou segue igual")
+
+/** Como `como`, mas com o nível da sessão no JWT, como o Supabase manda depois do código. */
+async function comoNivel(uid, aal, sql) {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); select set_config('request.jwt.claims','{"aal":"${aal}"}',false);`)
+  const r = await tenta(sql)
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub','',false); select set_config('request.jwt.claims','',false);`)
+  return r
+}
+const predicados = `select public.e_membro() as membro, public.tem_cargo() as cargo, public.e_diretoria() as diretoria`
+
+let semFator = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("sem verificação ativada, a sessão comum vale como antes", semFator?.membro && semFator?.cargo && semFator?.diretoria, JSON.stringify(semFator))
+await db.exec(`insert into auth.mfa_factors (user_id, status) values ('${P}', 'unverified')`)
+semFator = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("fator começado e não confirmado não muda nada", semFator?.membro && semFator?.diretoria, JSON.stringify(semFator))
+await db.exec(`update auth.mfa_factors set status = 'verified' where user_id = '${P}'`)
+const meia = (await comoNivel(P, "aal1", predicados)).rows[0]
+checar("com verificação ativada, sessão sem o código não é membro, cargo nem diretoria", meia && !meia.membro && !meia.cargo && !meia.diretoria, JSON.stringify(meia))
+checar("e não lê atas", bloqueado(await comoNivel(P, "aal1", `select 1 from public.atas`)))
+checar("nem eventos", bloqueado(await comoNivel(P, "aal1", `select 1 from public.eventos`)))
+checar("nem aprova cargo de ninguém", bloqueado(await comoNivel(P, "aal1", `update public.perfis set cargo = 'Marketing' where id = '${MEMBRO}' returning 1`)))
+checar("mas lê o próprio perfil (a tela do código precisa)", passa(await comoNivel(P, "aal1", `select 1 from public.perfis where id = '${P}'`)))
+const inteira = (await comoNivel(P, "aal2", predicados)).rows[0]
+checar("depois do código (aal2), tudo volta", inteira?.membro && inteira?.cargo && inteira?.diretoria, JSON.stringify(inteira))
+checar("e lê as atas", passa(await comoNivel(P, "aal2", `select 1 from public.atas`)))
+checar("o fator de uma pessoa não afeta outra", (await comoNivel(MEMBRO, "aal1", `select public.e_membro() as m`)).rows[0]?.m === true)
+checar("anônimo não chama segundo_fator_ok()", !(await anon(`select public.segundo_fator_ok()`)).ok)
+await db.exec(`delete from auth.mfa_factors`)
+
+// --- 051: currículo da Academia ---------------------------------------------------
+secao("051. CURRÍCULO — carga inicial idempotente, sem apagar progresso nem correções")
+
+{
+  const n = (await db.query(`
+    select count(*) filter (where nivel = 'Fundamental')::int as f, count(*) filter (where nivel = 'Principal')::int as p,
+           count(*) filter (where nivel = 'Avançada')::int as a,
+           (select count(*)::int from public.licoes l join public.modulos m on m.id = l.modulo_id where m.codigo ~ '^(PRG|ELE|EMB|MOV|ROS|CTL|VIS|MEC|CAD|IA|DRN|RL|MAN)-') as licoes
+    from public.modulos where codigo ~ '^(PRG|ELE|EMB|MOV|ROS|CTL|VIS|MEC|CAD|IA|DRN|RL|MAN)-'`)).rows[0]
+  checar("as três camadas da formação têm competências e lições", n.f > 0 && n.p > 0 && n.a > 0 && n.licoes > n.f + n.p + n.a, JSON.stringify(n))
+  const semLicao = (await db.query(`select codigo from public.modulos m where codigo ~ '^(PRG|ROS|RL)-' and not exists (select 1 from public.licoes l where l.modulo_id = m.id)`)).rows
+  checar("toda competência do currículo nasce com lições", semLicao.length === 0, JSON.stringify(semLicao))
+  const req = (await db.query(`select r.codigo from public.modulos m join public.modulos r on r.id = m.requisito_id where m.codigo = 'ROS-01'`)).rows[0]
+  checar("recomendado antes ligado pelo código (ROS-01 ← PRG-02)", req?.codigo === "PRG-02", JSON.stringify(req))
+  const quiz = (await db.query(`select questoes from public.licoes l join public.modulos m on m.id = l.modulo_id where m.codigo = 'PRG-01' and l.tipo = 'quiz'`)).rows[0]
+  checar("quiz entra como jsonb com pergunta, opções e a certa", Array.isArray(quiz?.questoes) && quiz.questoes[0]?.opcoes?.length >= 2 && Number.isInteger(quiz.questoes[0]?.correta), JSON.stringify(quiz).slice(0, 120))
+
+  const prg = (await db.query(`select id from public.modulos where codigo = 'PRG-01'`)).rows[0].id
+  const l1 = (await db.query(`select id from public.licoes where modulo_id = '${prg}' order by ordem limit 1`)).rows[0].id
+  checar("membro marca uma lição do currículo", passa(await como(MEMBRO, `insert into public.licoes_feitas (licao_id) values ('${l1}') returning 1`)))
+  await tenta(`update public.licoes set corpo = 'corrigido pelo site' where id = '${l1}'`)
+  await tenta(`update public.modulos set pontos = 999, requisito_id = null where codigo = 'ROS-01'`)
+  const antes = (await db.query(`select count(*)::int as n from public.licoes`)).rows[0].n
+  let erro = ""
+  try { await db.exec(readFileSync(path.join(DIR, arquivos.find((f) => f.startsWith("051"))), "utf8")) } catch (e) { erro = String(e.message).split("\n")[0] }
+  checar("a 051 roda de novo sem erro", erro === "", erro)
+  checar("reaplicar não duplica lições", (await db.query(`select count(*)::int as n from public.licoes`)).rows[0].n === antes)
+  checar("reaplicar não apaga lição feita", (await db.query(`select 1 from public.licoes_feitas where licao_id = '${l1}' and usuario_id = '${MEMBRO}'`)).rows.length === 1)
+  checar("reaplicar não desfaz correção feita pelo site", (await db.query(`select corpo from public.licoes where id = '${l1}'`)).rows[0].corpo === "corrigido pelo site")
+  const ros = (await db.query(`select pontos, requisito_id from public.modulos where codigo = 'ROS-01'`)).rows[0]
+  checar("reaplicar não muda pontos escolhidos pela diretoria", ros.pontos === 999, JSON.stringify(ros))
+  checar("…mas preenche o recomendado antes que ficou vazio", ros.requisito_id !== null)
+
+  checar("área Programação é aceita", passa(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, criterio_aceite) values ('Fundamental', 'Bash avançado', 'TST-02', 'Programação', 'script no repo') returning 1`)))
+  checar("área inventada continua recusada", !(await como(CARGO, `insert into public.modulos (nivel, titulo, codigo, area, criterio_aceite) values ('Fundamental', 'x', 'TST-03', 'Culinária', 'y') returning 1`)).ok)
+}
 
 // --- placar ------------------------------------------------------------------
 await db.close()
