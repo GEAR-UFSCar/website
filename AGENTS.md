@@ -21,6 +21,7 @@ Site público e área de membros do GEAR (UFSCar Sorocaba), em Next.js, Supabase
 | rodar local e testes | [README.md](README.md) |
 | migração e deploy | [DEPLOY.md](DEPLOY.md), [supabase/README.md](supabase/README.md) |
 | segurança | [SECURITY.md](SECURITY.md) |
+| abrir para novos membros (checklist) | [docs/abertura.md](docs/abertura.md) |
 
 ## Regra que não se negocia
 
