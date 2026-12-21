@@ -1359,9 +1359,10 @@ checar("a 044 pode ser reexecutada (sem duplicar artigos)", erro44 === "" && (aw
 // --- 048: horas declaradas pelo membro ---------------------------------------------
 secao("048. HORAS DECLARADAS — o membro registra, outra pessoa com cargo aprova")
 
+const hoje = "(now() at time zone 'America/Sao_Paulo')::date"
 const declarar = (uid, extra = "") =>
   como(uid, `insert into public.horas_declaradas (data, horas, categoria, atividade${extra ? ", tarefa_id" : ""})
-             values (current_date - 1, 2.5, 'Desenvolvimento', 'Montei o chassi do seguidor'${extra ? `, '${extra}'` : ""}) returning id, status, frente, usuario_id`)
+             values (${hoje} - 1, 2.5, 'Desenvolvimento', 'Montei o chassi do seguidor'${extra ? `, '${extra}'` : ""}) returning id, status, frente, usuario_id`)
 
 const h1 = await declarar(MEMBRO, pautaId)
 checar("membro aprovado registra as próprias horas, ligadas a uma tarefa", passa(h1), h1.erro)
@@ -1369,17 +1370,17 @@ checar("nasce Pendente, com a trilha do perfil", h1.rows[0]?.status === "Pendent
 const hId = h1.rows[0]?.id
 
 const autoaprovada = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade, status, revisado_por)
-  values (current_date, 1, 'Gestão', 'tentando já aprovado', 'Aprovada', '${MEMBRO}') returning status, revisado_por`)
+  values (${hoje}, 1, 'Gestão', 'tentando já aprovado', 'Aprovada', '${MEMBRO}') returning status, revisado_por`)
 checar("ninguém registra já aprovado: status e revisor são zerados", autoaprovada.rows[0]?.status === "Pendente" && autoaprovada.rows[0]?.revisado_por === null, JSON.stringify(autoaprovada.rows[0]))
-checar("ninguém registra hora em nome de outra pessoa", bloqueado(await como(MEMBRO, `insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${FORA}', current_date, 1, 'Outro', 'pelo colega') returning 1`)))
+checar("ninguém registra hora em nome de outra pessoa", bloqueado(await como(MEMBRO, `insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${FORA}', ${hoje}, 1, 'Outro', 'pelo colega') returning 1`)))
 checar("conta não aprovada não registra", bloqueado(await declarar(NOVO)))
-checar("anônimo não registra", bloqueado(await anon(`insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${MEMBRO}', current_date, 1, 'Outro', 'xxx') returning 1`)))
-const futuro = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date + 2, 1, 'Outro', 'amanhã') returning 1`)
+checar("anônimo não registra", bloqueado(await anon(`insert into public.horas_declaradas (usuario_id, data, horas, categoria, atividade) values ('${MEMBRO}', ${hoje}, 1, 'Outro', 'xxx') returning 1`)))
+const futuro = await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje} + 2, 1, 'Outro', 'amanhã') returning 1`)
 checar("data no futuro é recusada (GE023)", futuro.codigo === "GE023", futuro.erro)
-checar("data com mais de 90 dias é recusada (GE023)", (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 91, 1, 'Outro', 'antigo') returning 1`)).codigo === "GE023")
-checar("mais de 12 h num registro é recusado", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 13, 'Outro', 'maratona') returning 1`)).ok)
-checar("categoria fora da lista é recusada", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Festa', 'xxx') returning 1`)).ok)
-const dia = (h) => como(FORA, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date - 5, ${h}, 'Desenvolvimento', 'Maratona de solda') returning id`)
+checar("data com mais de 90 dias é recusada (GE023)", (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje} - 91, 1, 'Outro', 'antigo') returning 1`)).codigo === "GE023")
+checar("mais de 12 h num registro é recusado", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje}, 13, 'Outro', 'maratona') returning 1`)).ok)
+checar("categoria fora da lista é recusada", !(await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje}, 1, 'Festa', 'xxx') returning 1`)).ok)
+const dia = (h) => como(FORA, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje} - 5, ${h}, 'Desenvolvimento', 'Maratona de solda') returning id`)
 const d1 = await dia(10)
 const d2 = await dia(7)
 checar("o dia somado não passa de 16 h (GE026)", passa(d1) && d2.codigo === "GE026", d2.erro)
@@ -1394,13 +1395,13 @@ const virou = await como(MEMBRO, `update public.horas_declaradas set status = 'A
 checar("dono não aprova editando o status", virou.rows[0]?.status === "Pendente", JSON.stringify(virou.rows))
 checar("quem tem cargo não edita a hora alheia direto", bloqueado(await como(PESQ, `update public.horas_declaradas set horas = 10 where id = '${hId}' returning 1`)))
 
-const minhaHora = (await como(PESQ, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 2, 'Gestão', 'Reunião com o orientador') returning id`)).rows[0]?.id
+const minhaHora = (await como(PESQ, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje}, 2, 'Gestão', 'Reunião com o orientador') returning id`)).rows[0]?.id
 const autoRev = await como(PESQ, `select public.revisar_horas(array['${minhaHora}']::uuid[], true)`)
 checar("ninguém aprova as próprias horas (GE012)", autoRev.codigo === "GE012", autoRev.erro)
 checar("membro sem cargo não aprova", (await como(FORA, `select public.revisar_horas(array['${hId}']::uuid[], true)`)).codigo === "42501")
 const semMotivo = await como(PESQ, `select public.revisar_horas(array['${hId}']::uuid[], false, '  ')`)
 checar("recusar sem motivo é recusado (GE024)", semMotivo.codigo === "GE024", semMotivo.erro)
-const outra = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 1, 'Estudo e formação', 'Lição 1 da Academia') returning id`)).rows[0]?.id
+const outra = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje}, 1, 'Estudo e formação', 'Lição 1 da Academia') returning id`)).rows[0]?.id
 const lote = await como(PESQ, `select public.revisar_horas(array['${hId}', '${outra}']::uuid[], true) as n`)
 checar("cargo aprova em lote e a função diz quantas", lote.rows[0]?.n === 2, lote.erro ?? JSON.stringify(lote.rows))
 const rev = (await tenta(`select status, revisado_por from public.horas_declaradas where id = '${hId}'`)).rows[0]
@@ -1411,7 +1412,7 @@ checar("aprovada não muda mais, nem pelo dono", bloqueado(congelada), JSON.stri
 checar("dono não apaga hora aprovada", bloqueado(await como(MEMBRO, `delete from public.horas_declaradas where id = '${hId}' returning 1`)))
 checar("Presidência apaga lançamento errado mesmo aprovado", passa(await como(P, `delete from public.horas_declaradas where id = '${outra}' returning 1`)))
 
-const recusavel = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (current_date, 4, 'Outro', 'Fiquei no lab') returning id`)).rows[0]?.id
+const recusavel = (await como(MEMBRO, `insert into public.horas_declaradas (data, horas, categoria, atividade) values (${hoje}, 4, 'Outro', 'Fiquei no lab') returning id`)).rows[0]?.id
 checar("cargo recusa com motivo", (await como(P, `select public.revisar_horas(array['${recusavel}']::uuid[], false, 'Diga o que fez no lab') as n`)).rows[0]?.n === 1)
 checar("o motivo chega ao dono", (await como(MEMBRO, `select motivo from public.horas_declaradas where id = '${recusavel}'`)).rows[0]?.motivo === "Diga o que fez no lab")
 checar("dono apaga a pendente que ele mesmo registrou", passa(await como(MEMBRO, `delete from public.horas_declaradas where id = (select id from public.horas_declaradas where atividade = 'tentando já aprovado') returning 1`)))
