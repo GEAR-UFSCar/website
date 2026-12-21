@@ -52,6 +52,7 @@ nenhum ciclo de seleção, nenhum ciclo de trabalho, nenhuma lição,
 >
 > Você pediu para ser avisado: as inscrições estão abertas até DD/MM.
 > É só criar a conta com o e-mail da UFSCar em gearufscar.vercel.app/ingressar
+> e contar por que quer entrar.
 
 ## 4. Ensaio ponta a ponta (uma pessoa, 15 min)
 
