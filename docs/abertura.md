@@ -1,23 +1,20 @@
 # Abrir o GEAR para novos membros
 
-Checklist do que falta, conferido contra a produção em 20/12/2026.
+Checklist do que falta, conferido contra a produção em 21/12/2026.
 Situação: 13 perfis (todos aprovados), 1 pessoa na lista de espera,
-nenhum ciclo de seleção, nenhum ciclo de trabalho, nenhuma lição,
+nenhum ciclo de seleção, nenhum ciclo de trabalho, 136 lições (051),
 55 documentos (nenhum público, nenhum com PDF).
 
 ## 1. Bloqueios técnicos (antes de tudo)
 
-- [ ] **Migrações 051 e 052 na produção.** A main no ar já usa o código da
-      051 (currículo da Academia), mas o banco parou na 050. Rodar no SQL Editor,
-      nesta ordem: `supabase/051_academia_curriculo.sql` (289 KB, traz as 136
-      lições) e `supabase/052_hoje_em_sao_paulo.sql`. Depois `npm run test:rls`.
+- [x] **Migrações 051 e 052 na produção** (21/12; `npm run test:rls` 63/63).
 - [ ] **Merge da branch `mapa-do-sistema`** (revisão de 19/12: fotos, textos,
       mapa do sistema). Lint, build e testes passam.
 - [ ] **SMTP próprio no Supabase Auth** (Authentication → SMTP). O padrão manda
       poucos e-mails por hora: numa leva de inscrições, a confirmação de conta
       não chega. Opções: Resend (grátis até 3 mil/mês) ou o Gmail do GEAR com
       senha de app.
-- [ ] **`NEXT_PUBLIC_SITE_URL`** com o domínio final na Vercel, e desconectar do
+- [ ] **`NEXT_PUBLIC_SITE_URL`** (não bloqueia: sitemap e og:url já saem com gearufscar.vercel.app) com o domínio final na Vercel, e desconectar do
       Git o projeto Vercel que não serve o site (`website`). Ver DEPLOY.md §1 e §3.
 
 ## 2. Preparar a casa (diretoria, pela área de membros)
