@@ -73,9 +73,12 @@ const comUrl = (url, fn) => {
 assert.deepEqual(origemSupabase("https://abc.supabase.co"), { http: "https://abc.supabase.co", ws: "wss://abc.supabase.co" })
 assert.deepEqual(origemSupabase("https://abc.supabase.co/rest/v1/?x=1"), { http: "https://abc.supabase.co", ws: "wss://abc.supabase.co" }, "só a origem, sem caminho")
 assert.deepEqual(origemSupabase("http://127.0.0.1:54321"), { http: "http://127.0.0.1:54321", ws: "ws://127.0.0.1:54321" })
-for (const ruim of [undefined, "", "isso não é url", "ftp://abc.supabase.co", "javascript:alert(1)"]) {
-  assert.equal(origemSupabase(ruim), null, `inválida: ${String(ruim)}`)
-}
+// Sem a variável no ambiente: undefined cai no padrão (process.env), que tem de estar vazio.
+comUrl(undefined, () => {
+  for (const ruim of [undefined, "", "isso não é url", "ftp://abc.supabase.co", "javascript:alert(1)"]) {
+    assert.equal(origemSupabase(ruim), null, `inválida: ${String(ruim)}`)
+  }
+})
 verificacoes += 8
 
 // política com a URL do projeto: o host exato, nunca o curinga
