@@ -37,6 +37,22 @@ nenhum ciclo de seleção, nenhum ciclo de trabalho, nenhuma lição,
 - [ ] Avisar quem está na lista de espera quando abrir.
 - [ ] Divulgar (Instagram, grupos de curso) com o link de `/ingressar`.
 
+### Textos prontos (trocar as datas)
+
+**Post / stories:**
+
+> O GEAR abriu inscrições. Somos o grupo de robótica da UFSCar Sorocaba:
+> competição, pesquisa e projetos. Não precisa saber nada de robótica, a
+> Academia ensina do zero. Não tem taxa nem mensalidade.
+> Inscrições até DD/MM em gearufscar.vercel.app/ingressar (com o e-mail da UFSCar).
+
+**E-mail para a lista de espera:**
+
+> Assunto: As inscrições do GEAR abriram
+>
+> Você pediu para ser avisado: as inscrições estão abertas até DD/MM.
+> É só criar a conta com o e-mail da UFSCar em gearufscar.vercel.app/ingressar
+
 ## 4. Ensaio ponta a ponta (uma pessoa, 15 min)
 
 - [ ] Criar conta com e-mail `@estudante.ufscar.br` → o e-mail chega → cai em
