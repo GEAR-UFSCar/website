@@ -2,7 +2,7 @@
 
 Checklist do que falta, conferido contra a produção em 21/12/2026.
 Situação: 13 perfis (todos aprovados), 1 pessoa na lista de espera,
-nenhum ciclo de seleção, nenhum ciclo de trabalho, 136 lições (051),
+nenhum ciclo de seleção (decisão: abrir depois), Ciclo 1 criado, 136 lições (051),
 55 documentos (nenhum público, nenhum com PDF).
 
 ## 1. Bloqueios técnicos (antes de tudo)
@@ -22,7 +22,8 @@ nenhum ciclo de seleção, nenhum ciclo de trabalho, 136 lições (051),
 - [ ] **Regimento** vigente, público e com PDF em Documentos (`/documentos/RI`
       só abre com os três).
 - [ ] Escolher quais documentos do catálogo ficam públicos e anexar os PDFs.
-- [ ] **Ciclo 1 de trabalho** em Ciclos, com metas.
+- [x] **Ciclo 1 de trabalho** criado (05/01–18/01/2027, meta 0 pts: a
+      diretoria ajusta a meta em Ciclos).
 - [ ] Conferir a trilha "Fundamentos" da Academia depois da 051.
 - [ ] Cada diretor revisa a página da sua trilha (Competição, Pesquisa, Projetos)
       e os projetos em `/projetos`; `/parceiros` ainda tem quantidades a definir.
