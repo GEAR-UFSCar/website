@@ -65,6 +65,10 @@ const secao = (titulo) => console.log(`\n${titulo}`)
 
 // --- banco -------------------------------------------------------------------
 const db = new PGlite()
+// Os casos usam current_date como "hoje do membro", que é o de São Paulo. Em UTC
+// eles falhavam das 21h à meia-noite. Quem prova que o SQL não depende deste
+// ajuste é a seção 052, pelo catálogo.
+await db.exec("set timezone to 'America/Sao_Paulo'")
 
 // Substitutos mínimos do que o Supabase fornece e as migrações assumem.
 // Em constante porque a seção 7 sobe um SEGUNDO banco, com dados antigos.
@@ -1419,6 +1423,19 @@ checar("dono apaga a pendente que ele mesmo registrou", passa(await como(MEMBRO,
 secao("048. LANÇAMENTO DA GESTÃO — ganha categoria")
 checar("lançamento sem categoria vira Extensão e divulgação", (await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao) values ('${MEMBRO}', current_date, 3, 'Oficina na escola') returning categoria`)).rows[0]?.categoria === "Extensão e divulgação")
 checar("categoria fora da lista é recusada no lançamento", !(await como(P, `insert into public.horas_lancadas (usuario_id, data, horas, descricao, categoria) values ('${MEMBRO}', current_date, 3, 'x', 'Festa') returning 1`)).ok)
+
+// --- 052: hoje é o dia de São Paulo --------------------------------------------------
+secao("052. HOJE EM SÃO PAULO — nada depende do fuso UTC do banco")
+// a reexecução da 044, acima, recriou ciclo_atual() e alertas com o "hoje" antigo
+let erro52 = ""
+try { await db.exec(readFileSync(path.join(DIR, arquivos.find((f) => f.startsWith("052"))), "utf8")) } catch (e) { erro52 = String(e.message).split("\n")[0] }
+checar("a 052 pode ser reexecutada", erro52 === "", erro52)
+const emUTC = await tenta(`
+  select proname as nome from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~* 'current_date'
+     and not coalesce(array_to_string(proconfig, ','), '') ~* 'timezone=.?America/Sao_Paulo'
+  union all select viewname from pg_views where schemaname = 'public' and definition ~* 'current_date'
+  union all select adrelid::regclass::text from pg_attrdef where pg_get_expr(adbin, adrelid) ~* 'current_date'`)
+checar("nenhuma função, view ou valor padrão usa current_date em UTC", emUTC.ok && emUTC.rows.length === 0, JSON.stringify(emUTC.rows))
 
 // --- 049: views públicas só leem ----------------------------------------------------
 secao("049. VIEWS PÚBLICAS — o visitante lê, não escreve")

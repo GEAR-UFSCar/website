@@ -14,9 +14,9 @@ export const SITE_URL =
 
 /** Imagem padrão de compartilhamento: a foto posada da equipe. */
 export const OG_IMAGE = {
-  url: "/fotos/universidade-aberta/foto-06.jpg",
+  url: "/fotos/universidade-aberta/foto-01.jpg",
   width: 1600,
-  height: 900, // dimensões medidas no arquivo
+  height: 1200, // dimensões medidas no arquivo
   alt: "Equipe do GEAR reunida durante a Universidade Aberta UFSCar 2026",
 }
 
@@ -54,3 +54,15 @@ export const CONTATO_INGRESSO_EMAIL =
 
 export const CONTATO_PARCERIA =
   `mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent("Parceria GEAR")}`
+
+/** Contato de docentes e laboratórios (orientação, espaço físico). Usado na home e em /parceiros. */
+export const CONTATO_ACADEMICO =
+  `mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent("Orientação ou espaço para o GEAR")}`
+
+/**
+ * Vídeo do hero (loop curto do robô, mudo, até ~1,5 MB, H.264). Enquanto for
+ * null, o hero mostra só a foto. Para ligar: salve em public/video/ e ponha o
+ * caminho aqui, ex. "/video/rover.mp4". Só toca em tela >= 768px, sem
+ * Economia de dados e sem "reduzir movimento"; no resto fica a foto.
+ */
+export const VIDEO_HERO: string | null = null

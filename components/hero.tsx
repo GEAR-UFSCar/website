@@ -1,34 +1,24 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { motion, useScroll, useTransform } from "framer-motion"
-import dynamic from "next/dynamic"
-import { HeroCursor } from "@/components/hero-cursor"
-import { CONTATO_INGRESSO } from "@/lib/site"
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
+import { ArrowUpRight } from "lucide-react"
+
+import { CONTATO_INGRESSO, TOTAL_MEMBROS, VIDEO_HERO } from "@/lib/site"
 import type { FaseDoCiclo } from "@/lib/ciclo"
+import { Engrenagem } from "@/components/engrenagem"
 
 /*
- * A engrenagem WebGL (Three.js + R3F, ~85 KB comprimidos) saiu do pacote
- * inicial da home. Antes o import era fixo: o navegador baixava e executava
- * tudo isso antes de a página responder a um toque, embora o texto da
- * primeira tela não dependa dela. Agora o texto e a navegação ficam
- * interativos primeiro, e a engrenagem entra logo depois.
+ * Hero "plano-sequência": o robô de verdade em tela cheia e o nome da entidade
+ * em tipografia gigante. Substitui a engrenagem WebGL, que custava Three.js +
+ * R3F em todo aparelho e não dizia o que é o GEAR. A foto é a LCP (priority);
+ * o vídeo, quando existir (VIDEO_HERO), só entra por cima dela em tela larga,
+ * sem Economia de dados e sem "reduzir movimento".
  *
- * ssr: false é o certo aqui: WebGL só existe no navegador, e o canvas já era
- * desenhado só no cliente, então o HTML do servidor não muda.
- */
-const SentientGear = dynamic(() => import("./sentient-gear").then((m) => m.SentientGear), {
-  ssr: false,
-})
-
-const MotionLink = motion.create(Link)
-
-/*
- * O hero dizia "Seleção fechada" fixo no código, e mentiria no dia em que o
- * ciclo abrisse. Agora segue o mesmo ciclo de /ingressar. Fechado, a ação é
- * a lista de espera (o formulário já existia em /ingressar#avisar); aberto,
- * o mesmo ponto vira o botão de inscrição; anunciado, /ingressar mostra datas.
+ * Rótulo e destino do botão seguem o ciclo de /ingressar, para nunca prometer
+ * inscrição fechada. Fechado: lista de espera; aberto: inscrição.
  */
 const CTA: Record<FaseDoCiclo, { rotulo: string; href: string; nota: string }> = {
   fechado: { rotulo: "Me avise da seleção", href: CONTATO_INGRESSO, nota: "Seleção fechada no momento" },
@@ -36,125 +26,115 @@ const CTA: Record<FaseDoCiclo, { rotulo: string; href: string; nota: string }> =
   aberto: { rotulo: "Inscrever-se", href: CONTATO_INGRESSO, nota: "Inscrições abertas" },
 }
 
+type ConexaoComEconomia = { connection?: { saveData?: boolean } }
+
 export function Hero({ fase }: { fase: FaseDoCiclo }) {
   const cta = CTA[fase]
-  const containerRef = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"],
-  })
+  const ref = useRef<HTMLElement>(null)
+  const menosMovimento = useReducedMotion() ?? false
+  const [comVideo, setComVideo] = useState(false)
 
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8])
+  useEffect(() => {
+    if (!VIDEO_HERO || menosMovimento) return
+    const economia = (navigator as Navigator & ConexaoComEconomia).connection?.saveData
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- depende de matchMedia, que só existe no navegador
+    setComVideo(!economia && window.matchMedia("(min-width: 768px)").matches)
+  }, [menosMovimento])
+
+  // Ao rolar, a imagem se recolhe num quadro com margem, e o texto sobe.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
+  const recorte = useTransform(scrollYProgress, [0, 1], ["inset(0% 0% 0% 0%)", "inset(8% 5% 22% 5%)"])
+  const subida = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"])
 
   return (
-    /*
-     * A classe "hero" é o alvo de lib/hero-bounds.ts (isPointInHero). Não é
-     * estilo: é o marcador que diz ao cursor global onde ele deve sumir e ao
-     * cursor do Hero onde ele deve aparecer. Remover quebra os dois.
-     */
-    <section
-      ref={containerRef}
-      className="hero relative min-h-[100dvh] w-full overflow-hidden bg-[#050505]"
-    >
-      {/*
-       * O h1 da home. As duas frases grandes abaixo são h2 de propósito, são
-       * chamadas visuais, não o título do site, e mudá-las para h1 poria
-       * "ROBÓTICA autônoma" como cabeçalho principal. sr-only mantém o layout
-       * assimétrico intacto e dá ao leitor de tela o nome real da entidade.
-       */}
-      <h1 className="sr-only">
-        GEAR: Grupo de Extensão em Automação e Robótica, UFSCar Sorocaba
-      </h1>
+    <section ref={ref} className="relative h-[100svh] min-h-[600px] w-full overflow-hidden bg-background">
+      <motion.div className="absolute inset-0" style={menosMovimento ? undefined : { clipPath: recorte }}>
+        <Image
+          src="/fotos/ai-rover.jpg"
+          alt="O AI Rover, robô do GEAR com câmera e sensores ultrassônicos, sobre uma mesa de laboratório"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[50%_45%] grayscale contrast-125 brightness-75"
+        />
+        {comVideo && VIDEO_HERO && (
+          <video
+            src={VIDEO_HERO}
+            poster="/fotos/ai-rover.jpg"
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover grayscale contrast-125 brightness-75"
+          />
+        )}
+        {/* legibilidade: escurece de baixo e da esquerda, onde mora o texto */}
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/20" />
+        <div className="absolute inset-0 hidden bg-gradient-to-r from-background/90 via-background/30 to-transparent md:block" />
+      </motion.div>
 
-      {/*
-       * 3D Sphere Background
-       *
-       * isolate (isolation: isolate) força o canvas a ser composto num buffer
-       * próprio ANTES de o cursor mesclar com ele. Sem isso, o
-       * mix-blend-difference do CustomCursor mescla direto contra a textura
-       * WebGL com alpha premultiplicado, e o resultado é o padrão de linhas
-       * coloridas dentro do círculo, artefato de composição, não de CSS:
-       * nenhum ancestral aqui cria stacking context (conferido um a um,
-       * incluindo o container do R3F em node_modules).
-       */}
-      <div className="absolute inset-0 isolate">
-        <SentientGear />
+      {/* grid exposto */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden grid-cols-4 px-12 md:grid">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="border-l border-linha last:border-r" />
+        ))}
       </div>
 
-      {/*
-       * Cursor local, dentro da seção: enquanto o ponteiro está aqui, o cursor
-       * global some e este desenha, sem mix-blend-mode em estado nenhum.
-       */}
-      <HeroCursor />
-
-      {/* Typography Overlay */}
-      <motion.div style={{ opacity, scale }} className="relative z-10 min-h-[100dvh] flex flex-col justify-between px-8 pt-24 pb-8 md:p-12 md:px-12 md:py-20 pointer-events-none">
-        {/* Top Left */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-        >
-          <p className="font-mono text-xs tracking-[0.3em] text-muted-foreground mb-2">ROBÓTICA E INTELIGÊNCIA ARTIFICIAL</p>
-          <h2 className="font-sans text-4xl md:text-6xl lg:text-7xl font-light tracking-tight text-balance">
-            ROBÓTICA
-            <br />
-            <span className="italic">autônoma</span>
-          </h2>
-        </motion.div>
-
-        {/* Center Button */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-3"
-        >
-          {/*
-            Ação principal para quem chega querendo entrar. Rótulo e destino
-            vêm de CTA[fase], acima, para nunca prometer inscrição fechada.
-          */}
-          <MotionLink
-            href={cta.href}
-            data-cursor-hover
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="relative inline-block whitespace-nowrap px-6 md:px-8 py-4 rounded-full font-mono text-xs md:text-sm tracking-widest uppercase bg-[var(--gear-amber)] text-[var(--gear-ink)] hover:bg-white transition-colors duration-500 pointer-events-auto"
-          >
-            {cta.rotulo}
-          </MotionLink>
-          <MotionLink
-            href="/sobre#frentes"
-            data-cursor-hover
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="relative inline-block whitespace-nowrap px-6 md:px-8 py-4 border border-linha-forte rounded-full font-mono text-xs md:text-sm tracking-widest uppercase bg-transparent backdrop-blur-sm hover:bg-white hover:text-black transition-colors duration-500 pointer-events-auto"
-          >
-            Conheça as Frentes
-          </MotionLink>
-          {/* Mesmo estado que /ingressar declara. */}
-          <p className="max-w-[28ch] text-center font-mono text-[10px] tracking-[0.2em] uppercase text-muted-foreground">
-            {cta.nota}
+      <motion.div
+        className="relative z-10 flex h-full flex-col justify-between px-6 pb-8 pt-24 md:px-12 md:pb-12 md:pt-28"
+        style={menosMovimento ? undefined : { y: subida }}
+      >
+        <div className="flex items-start justify-between gap-6">
+          <p className="max-w-[36ch] font-mono text-xs uppercase leading-relaxed tracking-[0.2em] text-muted-foreground">
+            [00] Extensão ProEx-UFSCar · {TOTAL_MEMBROS} membros · 3 frentes
           </p>
-        </motion.div>
-
-        {/* Bottom Right */}
-        <motion.div
-          initial={{ opacity: 0, y: -40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="self-end text-right"
-        >
-          {/* prometia "projetos" e não levava a /projetos */}
-          <MotionLink href="/projetos" data-cursor-hover className="group pointer-events-auto inline-block">
-            <h2 className="font-sans text-4xl md:text-6xl lg:text-7xl font-light tracking-tight text-balance transition-colors duration-300 group-hover:text-[var(--gear-amber)]">
-              PROJETOS
+          <div className="hidden items-center gap-3 md:flex">
+            <p className="text-right font-mono text-xs uppercase leading-relaxed tracking-[0.2em] text-muted-foreground">
+              Fig. 01
               <br />
-              <span className="italic">em campo</span>
-            </h2>
-          </MotionLink>
-        </motion.div>
+              AI Rover · visão com YOLO
+            </p>
+            <Engrenagem className="h-10 w-10 text-[var(--gear-amber)]" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-end gap-10 md:grid-cols-12">
+          <div className="md:col-span-8">
+            <h1>
+              <span className="mb-4 block font-mono text-xs uppercase tracking-[0.3em] text-[var(--gear-amber)]">
+                Grupo de Extensão em Automação e Robótica
+              </span>
+              <span className="block font-sans text-[clamp(5.5rem,22vw,17rem)] font-semibold uppercase leading-[0.8] tracking-[-0.04em]">
+                GEAR
+              </span>
+            </h1>
+            <p className="mt-6 max-w-[30ch] font-sans text-xl font-light leading-tight text-balance md:text-3xl">
+              Robótica e IA feitas por estudantes da UFSCar Sorocaba.{" "}
+              <span className="italic text-muted-foreground">Qualquer curso, sem pré-requisito técnico.</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4 md:col-span-4 md:items-end">
+            <Link
+              href={cta.href}
+              data-cursor-hover
+              className="group inline-flex w-full items-center justify-between gap-6 bg-[var(--gear-amber)] px-6 py-4 font-mono text-sm uppercase tracking-widest text-[var(--gear-ink)] transition-colors duration-300 hover:bg-[var(--gear-fog)] md:w-auto"
+            >
+              {cta.rotulo}
+              <ArrowUpRight aria-hidden="true" className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{cta.nota}</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 md:justify-end">
+              <Link href="/projetos" data-cursor-hover className="font-mono text-xs uppercase tracking-[0.2em] text-foreground underline decoration-linha-forte underline-offset-4 hover:decoration-foreground">
+                Ver projetos
+              </Link>
+              <Link href="/parceiros" data-cursor-hover className="font-mono text-xs uppercase tracking-[0.2em] text-foreground underline decoration-linha-forte underline-offset-4 hover:decoration-foreground">
+                Professor ou empresa?
+              </Link>
+            </div>
+          </div>
+        </div>
       </motion.div>
     </section>
   )

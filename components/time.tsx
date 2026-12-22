@@ -115,7 +115,7 @@ export function Time() {
             O time
           </h1>
           <p className="mt-6 font-sans text-base font-light text-muted-foreground">
-            Abaixo, a equipe por frente, com {TOTAL_NO_SITE} pessoas.
+            Abaixo, {TOTAL_NO_SITE} dos {TOTAL_MEMBROS} membros, por frente.
           </p>
         </Surge>
       </section>
@@ -124,7 +124,7 @@ export function Time() {
       {grupos.map((grupo) => (
         <section key={grupo.frente} className="relative mx-auto max-w-6xl px-8 md:px-12 py-16 md:py-20">
           <Surge className="border-t border-linha pt-10 mb-12">
-            <h2 className="font-sans text-3xl md:text-5xl font-light italic">{grupo.frente}</h2>
+            <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">{grupo.frente}</h2>
           </Surge>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -138,7 +138,7 @@ export function Time() {
       {/* Orientação institucional */}
       <section className="relative mx-auto max-w-6xl px-8 md:px-12 py-24 md:py-32">
         <Surge className="border-t border-linha pt-10 mb-12">
-          <h2 className="font-sans text-3xl md:text-5xl font-light italic">Quem orienta</h2>
+          <h2 className="font-sans text-3xl md:text-5xl font-medium uppercase tracking-tight">Quem orienta</h2>
         </Surge>
 
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">

@@ -158,7 +158,7 @@ export default function PrivacidadePage() {
             <p className="font-mono text-xs tracking-[0.3em] text-muted-foreground mb-2">
               0{indice + 1}
             </p>
-            <h2 className="font-sans text-2xl md:text-3xl font-light italic">{secao.titulo}</h2>
+            <h2 className="font-sans text-2xl md:text-3xl font-medium uppercase tracking-tight">{secao.titulo}</h2>
           </div>
 
           {secao.conteudo?.map((paragrafo) => (
@@ -192,7 +192,7 @@ export default function PrivacidadePage() {
           <p className="font-mono text-xs tracking-[0.3em] text-muted-foreground mb-2">
             0{secoes.length + 1}
           </p>
-          <h2 className="font-sans text-2xl md:text-4xl font-light italic">Falar sobre dados</h2>
+          <h2 className="font-sans text-2xl md:text-4xl font-medium uppercase tracking-tight">Falar sobre dados</h2>
         </div>
         <p className="mt-5 max-w-[62ch] font-sans text-base font-light leading-relaxed text-muted-foreground">
           Para exercer qualquer um dos direitos acima, escreva para:

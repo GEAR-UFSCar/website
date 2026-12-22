@@ -3,6 +3,7 @@
 import { motion } from "framer-motion"
 
 import { MarqueeRow } from "@/components/marquee-row"
+import { TituloSecao } from "@/components/titulo-secao"
 
 const techItems = [
   "ROS 2",
@@ -17,7 +18,7 @@ const techItems = [
 
 export function TechMarquee() {
   return (
-    <section className="relative py-24 overflow-hidden md:py-32">
+    <section className="relative border-t border-linha py-24 overflow-hidden md:py-32">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -25,7 +26,7 @@ export function TechMarquee() {
         transition={{ duration: 0.8 }}
         className="px-8 md:px-12 mb-16"
       >
-        <h2 className="font-sans text-3xl md:text-5xl font-light italic">O que roda nos robôs</h2>
+        <TituloSecao indice="06">O que roda nos robôs</TituloSecao>
       </motion.div>
 
       <MarqueeRow items={techItems} direction="left" />

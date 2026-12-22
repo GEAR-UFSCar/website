@@ -56,6 +56,19 @@ if (!URL_BASE || !CHAVE) {
   process.exit(1)
 }
 
+// Sem tempo limite, uma conexão que a rede deixa pendurada trava o teste para
+// sempre. Cada pedido tem 15 s e até 3 tentativas.
+const fetchOriginal = globalThis.fetch
+globalThis.fetch = async (url, opcoes = {}) => {
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      return await fetchOriginal(url, { ...opcoes, signal: AbortSignal.timeout(15_000) })
+    } catch (erro) {
+      if (tentativa === 3) throw erro
+    }
+  }
+}
+
 const REST = `${URL_BASE}/rest/v1`
 const CABECALHOS = { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` }
 

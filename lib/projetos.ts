@@ -180,7 +180,7 @@ export const PROJETOS: Projeto[] = [
     limitacao:
       "O controlador roda hoje com os termos proporcional e derivativo ajustados, mas o integral ainda não. Enquanto isso, desvio pequeno e constante não é corrigido: o robô segue a linha com um erro residual que só o termo integral elimina.",
     proximosPassos: ["Ajuste fino do termo integral", "Ensaio em pista de competição"],
-    foto: "/fotos/mecanum.jpg",
+    foto: "/fotos/universidade-aberta/foto-05.jpg",
     /*
      * Fotos já no repositório, hoje usadas só na galeria da home. O alt em
      * components/universidade-aberta.tsx identifica as duas como sendo deste
@@ -189,8 +189,8 @@ export const PROJETOS: Projeto[] = [
      * aqui, a galeria da página cresce sozinha.
      */
     galeria: [
-      "/fotos/universidade-aberta/foto-05.jpg",
       "/fotos/universidade-aberta/foto-04.jpg",
+      "/fotos/universidade-aberta/foto-15.jpg",
     ],
     repositorio: "https://github.com/GEAR-UFSCar/OSOYOO-Mecanum-Line-Navigator",
   },

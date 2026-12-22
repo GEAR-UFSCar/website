@@ -4,11 +4,11 @@ O site está no ar em <https://gearufscar.vercel.app>. Este arquivo é a
 sequência para **mudar** o que está no ar sem quebrá-lo — variáveis, migrações,
 o deploy em si — e a lista do que ainda depende de decisão de pessoas.
 
-Última conferência do banco de produção contra o repositório: **24/10/2026**.
-Nesse dia foram aplicadas as migrações 016, 024, 025, 026, 027 e 028, e o banco
-passou a refletir `supabase/001…028`. Uma exceção deliberada, na seção 2
+Última conferência do banco de produção contra o repositório: **21/12/2026**:
+produção alinhada até a 052 e `npm run test:rls` com 63/63. A 051 (289 KB)
+foi aplicada pela extensão `http`, baixando o arquivo da `main` com conferência
+de md5 e desligando a extensão no fim. Uma exceção deliberada, na seção 2
 (documentos).
-
 ---
 
 ## 0. Antes de qualquer mudança
